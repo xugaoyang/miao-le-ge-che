@@ -38,7 +38,13 @@ function run(g,mode,level,strategy,i){
   }
   const ok=mode==='rescue'?!!s.receipt:g.BoardRules.result(s)==='won';
   const left=s.cars.filter(c=>c.state==='grid').length;
-  return {won:+ok,swift:+!!s.receipt?.swift,full:+(ok&&s.lanes.length>0&&s.lanes.every(l=>l.safe)),nearClear:+(ok&&s.lanes.length>0&&left<=3)};
+  return {decision:s.decision?.moves,auto:+(s.departure==="full"),won:+ok,swift:+!!s.receipt?.swift,full:+(ok&&s.lanes.length>0&&s.lanes.every(l=>l.safe)),nearClear:+(ok&&s.lanes.length>0&&left<=3)};
+}
+function median(steps){
+  if(!steps.length)return null;
+  steps.sort((a,b)=>a-b);
+  const mid=Math.floor(steps.length/2);
+  return steps.length%2?steps[mid]:(steps[mid-1]+steps[mid])/2;
 }
 const rows=[];
 for(const mode of ['level','rescue']){
@@ -49,14 +55,19 @@ for(const mode of ['level','rescue']){
       const g=game({storage:null});
       g.api.meta.seenLong=true;
       g.api.meta.sound=false;
-      let won=0,full=0,nearClear=0,swift=0;
+      const decisions=[];
+      let won=0,full=0,nearClear=0,swift=0,auto=0;
       for(let i=1;i<=count;i++){
         const r=run(g,mode,level,index,i);
-        won+=r.won;full+=r.full;nearClear+=r.nearClear;swift+=r.swift;
+        if(r.decision!=null)decisions.push(r.decision);
+        auto+=r.auto;won+=r.won;full+=r.full;nearClear+=r.nearClear;swift+=r.swift;
       }
       row[key]=won;
       if(mode==='rescue'&&level!==6&&index===3){
         row.laneFull=full;row.laneSwift=swift;
+        if(decisions.length||auto){
+          row.choices=decisions.length;row.firstMove=median(decisions);row.auto=auto;
+        }
       }
       if(index===2&&mode==='rescue'&&level!==6){
         row.fullRescue=full;row.nearClear=nearClear;row.swift=swift;
@@ -68,4 +79,5 @@ for(const mode of ['level','rescue']){
 console.log('各策略每关运行 '+count+' 局。表中为通关局数，不使用道具、救援哨、主动发车或复活。');
 console.log('fullRescue 与 nearClear 分别表示 matchAndPaw 中救齐、过关时场内余车不超过 3 辆的局数。');
 console.log('swift 为 matchAndPaw 达成快救的局数。laneFull 和 laneSwift 为同分先救援策略的全救与快救局数。');
+console.log('同分优先黄道策略中，choices 为可主动发车的局数，firstMove 为这些局首次可发车的手动步数中位数，auto 为槽满自动发车局数。');
 console.table(rows);
