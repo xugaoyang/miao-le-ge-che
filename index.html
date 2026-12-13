@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>喵了个车</title>
+<title>喵了个车 · 海岛快线</title>
+<meta name="theme-color" content="#183d54">
 <style>
   :root{
     --bg:#FFF4E6; --bg2:#FFE7CC; --ink:#3B2F2F; --muted:#8A7563;
@@ -14,28 +15,6 @@
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
   #app{transition:background .4s;position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
     background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%)}
-  header{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 4px;gap:6px}
-  .pill{background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;
-    box-shadow:0 2px 0 rgba(0,0,0,.08);white-space:nowrap;flex:none}
-  #levelLabel{color:var(--pageInk,var(--ink));font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;text-align:center}
-  .tools{display:flex;gap:6px}
-  .iconbtn{border:0;background:var(--card);border-radius:12px;width:36px;height:36px;font-size:17px;
-    box-shadow:0 2px 0 rgba(0,0,0,.1);cursor:pointer;padding:0}
-  #sub{text-align:center;font-size:12px;color:var(--pageMuted,var(--muted));min-height:16px;padding:0 12px}
-  #stage{flex:1;position:relative;min-height:0}
-  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-  #props{display:flex;justify-content:space-around;padding:8px 12px 6px}
-  .prop{position:relative;border:0;background:var(--card);border-radius:16px;width:72px;height:64px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:22px;
-    box-shadow:0 3px 0 rgba(0,0,0,.12);cursor:pointer;color:var(--ink)}
-  .prop i{font-style:normal}
-  .prop span{font-size:12px;font-weight:600}
-  .prop:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
-  .prop.locked{opacity:.45}
-  .badge{position:absolute;top:-6px;right:-6px;background:var(--accent2);color:#fff;font-size:11px;font-style:normal;
-    border-radius:999px;padding:2px 7px;font-weight:700;min-width:20px}
-  .badge.count{background:#3B82F6}
-  .badge:empty{display:none}
   #toast{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:rgba(59,47,47,.92);color:#fff;
     padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;
     white-space:nowrap;z-index:5;max-width:94%;overflow:hidden;text-overflow:ellipsis}
@@ -65,11 +44,6 @@
   .dexcard small{font-size:11px;color:var(--muted)}
   .bar{height:5px;background:#EADFD1;border-radius:9px;margin-top:4px;overflow:hidden}
   .bar i{display:block;height:100%;background:var(--accent)}
-  .logo{font-size:56px;line-height:1}
-  .homebtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px}
-  .homebtn small{font-size:12px;font-weight:500;opacity:.9}
-  .homerow{display:flex;gap:10px}
-  .homerow .btn{flex:1}
   .dialog p.mini{font-size:12px;margin-top:12px}
   .sharecard{background:#F3ECE4;border-radius:14px;padding:12px;margin:10px 0;text-align:left}
   .sharetitle{font-size:14px;font-weight:700;line-height:1.4}
@@ -101,10 +75,6 @@
   .skillrow.future{opacity:.5}
   .coin{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-0.14em;font-style:normal;
     background:radial-gradient(circle at 35% 32%,#FFE58A 0,#F5B700 55%,#D99400 100%);box-shadow:inset 0 0 0 1.5px #C98800}
-  .homegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-  .homegrid .btn{margin:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:11px 6px;font-size:15px}
-  .homegrid small{font-size:11px;font-weight:500;color:var(--muted)}
-  .dot{position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--accent2)}
   .stars{font-size:46px;letter-spacing:6px;line-height:1.1}
   .stars span{color:#E7DCCF}
   .stars span.on{color:#FFC21A;text-shadow:0 2px 0 #E09A00}
@@ -131,41 +101,398 @@
   .tag.on{background:var(--accent);color:#fff}
   .tag.lock{background:#F0E8DF;color:var(--muted)}
   .dialog{color:#3B2F2F}
-  #stats{text-align:center;font-size:10px;color:var(--pageMuted,var(--muted));opacity:.7;pointer-events:none;
-    padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  .dialog.trial-panel{max-width:416px;max-height:96%;padding:0;text-align:left;display:flex;flex-direction:column;
+    font-size:13px;font-variant-numeric:tabular-nums;overflow:hidden;color:#422e25}
+  .trial-head,.trial-actions,.t-line,.t-note{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .trial-head{padding:15px 18px 10px}
+  .trial-head h2{font-size:20px;letter-spacing:.5px;margin:0}
+  .trial-panel button{cursor:pointer;font-family:inherit}
+  .trial-head button{color:#73594b;font:bold 22px/32px sans-serif;height:34px;width:34px;background:#f7f1eb;border:0;border-radius:50%}
+  .trial-body{overflow-y:auto;overscroll-behavior:contain;padding:0 18px 12px}
+  .trial-body small,.t-note{font-size:12px;line-height:1.55;color:#806858}
+  .t-note{display:block;margin-top:7px}
+  .trial-body h3{font-size:15px;margin:0}
+  .t-line{margin:18px 0 8px}
+  .t-over{background:#fff2dd;border-radius:18px;padding:14px 16px 12px}
+  .t-over .t-line{margin:0 0 9px;align-items:baseline}
+  .t-over b{font-size:26px;line-height:1.1;letter-spacing:-.5px}
+  .t-meter{display:flex;height:8px;overflow:hidden;background:#efdbbf;border-radius:8px}
+  .t-meter i:first-child{background:#279873}.t-meter i:nth-child(2){background:#df7646}.t-meter i:last-child{background:#c5ad99}
+  .t-kpis{display:flex;justify-content:space-between;text-align:center;margin:12px 0 0}
+  .t-kpis strong{display:block;font-size:18px}
+  .t-dates{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+  .t-dates div{flex:1;background:#f8f5f2;border-radius:10px;padding:9px;text-align:center}
+  .t-dates b{margin-left:5px;font-size:12px}.t-dates .returned{background:#e0f4eb;color:#14684f}
+  .trial-panel table{width:100%;border-collapse:collapse;line-height:1.4}
+  .trial-panel td,.trial-panel th{font-size:12px;padding:7px 3px;text-align:right;white-space:nowrap}
+  .trial-panel td{border-bottom:1px solid #f3eee9}
+  .trial-panel td:last-child{color:#186c56;font-weight:750}
+  .trial-panel th{background:#f8f4ef;color:#755b4c;font-weight:550}
+  .trial-panel tr>:first-child{text-align:left;border-radius:7px 0 0 7px;padding-left:7px}
+  .trial-panel tr>:last-child{border-radius:0 7px 7px 0;padding-right:7px}
+  .trial-panel .t-empty{padding:12px 0;text-align:center;background:#faf8f6;border-radius:10px;color:#73594b}
+  .trial-actions{border-top:1px solid #f3e8db;padding:12px 16px 15px}
+  .trial-actions button{font-size:14px;flex:1;border:0;border-radius:12px;padding:13px 0;font-weight:700;color:#593d2a;background:#f4ede6}
+  .trial-actions button:first-child{background:#19755b;color:white}
+  .trial-actions button:disabled{opacity:.55;cursor:default}
+  #trialClear{display:block;margin:12px auto 0;padding:8px;background:transparent;color:#8e5949;border:none;font-size:12px}
+  .t-alert{background:#fff0e6;color:#953e22;padding:10px;border-radius:10px;margin-bottom:10px}
+  @media(max-width:360px){
+    .trial-body{padding:0 11px 8px}.trial-panel td,.trial-panel th{font-size:11px;padding:6px 2px}
+    .t-over{padding:12px}.t-over b{font-size:22px}.t-dates div{padding:8px 4px}
+  }
+  .trial-head,.trial-actions{flex-shrink:0}
+  .trial-body{min-height:0}
+  /* 海岛快线，手机竖屏布局 */
+  :root{--ink:#193750;--muted:#557082;--accent:#ff794c;--ok:#19af99}
+  html,body{background:#153d55;height:100%;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 40%,#307e93,#123047 85%);
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #app{height:100%;width:min(100%,500px,64vh);max-width:500px;max-height:1200px;
+    overflow:hidden;box-shadow:0 0 60px #0b213f55;background:#b4ecf6}
+  @supports(height:100dvh){
+    body{height:100dvh}
+    #app{width:min(100%,500px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .64))}
+  }
+  #stage{width:100%;height:100%;overflow:hidden}
+  #c{display:block;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-touch-callout:none}
+  #pad{position:absolute;inset:0;pointer-events:none}
+  #pad button{position:absolute;pointer-events:auto;touch-action:manipulation;cursor:pointer;appearance:none;
+    border:0;background:none;color:transparent;border-radius:24px;padding:0}
+  #pad button:active{background:#fff6e04d;transform:scale(.95)}
+  #pad button:focus-visible{outline:3px dashed #142e52;outline-offset:-3px}
+  #toast{top:18%;background:#193750f5;color:white;border:2px solid #fff9e5;
+    font-size:13px;font-weight:650;text-align:center;padding:9px 12px;white-space:normal;width:max-content}
+  .mask{background:rgba(12,43,65,.62);padding:14px}
+  .dialog{background:#fffbee;color:#193851;padding:24px 18px;border:3px solid #193750;border-radius:26px;
+    box-shadow:0 7px 0 #15374e,0 18px 36px #0b344971;max-height:95%;max-width:362px;overscroll-behavior:contain}
+  .dialog h2{font-size:24px;color:#153953;letter-spacing:.5px}.dialog p{color:#546e7a}
+  .btn{border:2px solid #193750;border-radius:16px;font-family:inherit;transition:transform .12s}
+  .btn:active{transform:translateY(3px)}
+  .btn.primary{background:#ff734c;box-shadow:0 4px 0 #b8422e; margin-bottom:12px;text-shadow:0 1px 1px #a13c28}
+  .btn.ad{background:#178d80;box-shadow:0 3px 0 #174b5a;margin-bottom:13px}
+  .btn.ghost,.prov,.dexcard,.wcard{background:#eaf4ee;color:#254b5b}
+  .btn.ghost{border-color:#accdc9}.hint{background:#e0f3f1}.hint.ok{background:#ffebaa;color:#724619}
+  .eyebrow{color:#147d7b;font-size:13px;letter-spacing:2px;font-weight:800;margin:0 0 5px}
+  .guide{border-radius:16px;background:#e7f3ed;padding:15px;text-align:left;font-size:14px;line-height:1.58;color:#365361;margin:13px 0}
+  .guide b{color:#11495a}.score{color:#e56339;font-size:46px;font-weight:900;line-height:1.2}
+  .score small{font-size:18px}.stars{color:#ffc634;text-shadow:0 3px #ce771c}
+  .trial-panel{background:#fffdf7}.trial-actions button:first-child{background:#157f77}
+  @media(min-width:690px){#app{border-radius:22px}}
+  @media(max-height:520px){.dialog{padding:14px}.mask{padding:6px}.btn{padding:9px;font-size:14px}}
+
+
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
-    <div class="pill"><i class="coin"></i> <b id="coins">0</b></div>
-    <div id="levelLabel">第 1 关</div>
-    <div class="tools">
-      <button class="iconbtn" id="btnHome" title="首页" aria-label="返回首页">🏠</button>
-      <button class="iconbtn" id="btnSound" title="声音" aria-label="声音开关">🔊</button>
-      <button class="iconbtn" id="btnRestart" title="重新开始" aria-label="重新开始">↻</button>
-    </div>
-  </header>
-  <div id="sub"></div>
-  <div id="stage"><canvas id="c"></canvas></div>
-  <div id="props">
-    <button class="prop" data-prop="undo"><i>↩️</i><span>撤回</span><em class="badge"></em></button>
-    <button class="prop" data-prop="pop"><i>🏗️</i><span>移出3辆</span><em class="badge"></em></button>
-    <button class="prop" data-prop="shuffle"><i>🔀</i><span>洗牌</span><em class="badge"></em></button>
-    <button class="prop" data-prop="extra"><i>➕</i><span>加一格</span><em class="badge"></em></button>
-  </div>
-  <div id="stats"></div>
-  <div id="toast"></div>
-  <div class="mask" id="mask" hidden><div class="dialog" id="dialog"></div></div>
+  <div id="stage"><canvas id="c" aria-label="喵了个车 · 海岛快线，点车出发，长按预览"></canvas></div>
+  <div id="pad" role="group" aria-label="游戏操作"></div>
+  <div id="toast" role="status"></div>
+  <div class="mask" id="mask" hidden><div class="dialog" role="dialog" aria-modal="true" id="dialog"></div></div>
 </div>
 
 <script>
 (() => {
 'use strict';
 
+// 仅在玩家实际进入关卡后记录。每局一个键，只改写当前局，避免覆盖其他标签页的历史。
+const Trial = (() => {
+  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.5-t1';
+  const placements = {revive:'复活', prop:'闯关道具', daily_prop:'挑战道具', double:'双倍金币'};
+  const formats = {level:'闯关', daily:'挑战',rush:'冲刺'};
+  const pad = n => String(n).padStart(2,'0');
+  const dateKey = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+  const naturalDay = d => Date.parse(d+'T00:00:00Z') / 86400000;
+  const rate = (n,d) => d ? Math.round(n*1000/d)/10 : null;
+  const pct = n => n == null ? '—' : n+'%';
+  const uid = () => {
+    const a = new Uint32Array(3);
+    if(globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(a);
+    else for(let i=0;i<a.length;i++) a[i] = Math.floor(Math.random()*4294967296);
+    return 'm'+Array.from(a, x=>x.toString(16).padStart(8,'0')).join('');
+  };
+
+  // 不读取或写入游戏存档。持久化不可用时，未落盘的局保存在当前页面中。
+  function create({storage, now=()=>new Date(), mono=()=>performance.now(), id=uid}){
+    const session = id(), unsaved = new Map();
+    let device, current = null, since = null, visible = true, modal = false;
+    let usedChars = null;
+    let unavailable = !storage, damaged = false, erasedElsewhere = false;
+    try { device = storage?.getItem(identity); } catch { unavailable = true; }
+    if(!/^m[a-f0-9]{24}$/.test(device || '')){ damaged=!!device; device=null; }
+    function persist(){
+      if(!current || erasedElsewhere) return;
+      try {
+        if(!storage || storage.getItem(identity)!==device) throw Error();
+        const base=prefix+device+':', key=base+current.id;
+        // 约一百万字符的软上限，给游戏存档留空间，不自动删除旧样本。
+        if(usedChars===null){
+          usedChars=0;
+          for(let i=0;i<storage.length;i++){
+            const k=storage.key(i);
+            if(k?.startsWith(base)) usedChars+=k.length+(storage.getItem(k)||'').length;
+          }
+        }
+        const value=JSON.stringify(current), previous=storage.getItem(key);
+        const change=previous===null ? value.length+key.length : value.length-previous.length;
+        if(usedChars+change>1000000) throw Error();
+        storage.setItem(key,value);
+        usedChars+=change;
+        unsaved.delete(current.id);
+      } catch {
+        unavailable = true;
+        unsaved.set(current.id, current);
+      }
+    }
+    function tick(){
+      if(since===null) return;
+      const t = mono();
+      current.ms += Math.max(0, t-since);
+      since = t;
+    }
+    function sync(){
+      since = current?.status==='playing' && visible && !modal ? mono() : null;
+    }
+    function mark(name, detail=''){
+      if(!current) return;
+      tick();
+      const d = now();
+      current.events.push([d.toISOString(),dateKey(d),name,detail,Math.round(current.ms)]);
+      persist();
+    }
+    function leave(reason='home'){
+      if(!current) return;
+      tick();
+      if(current.status==='playing' || current.status==='blocked'){
+        current.status = current.status==='blocked' ? 'lost' : 'left';
+        mark('end',reason);
+      }
+      current = null;
+      sync();
+    }
+    function start(mode,level,puzzle=''){
+      leave('switch');
+      if(!device){
+        try {
+          device = storage?.getItem(identity);
+          if(!/^m[a-f0-9]{24}$/.test(device || '')){
+            device = id();
+            storage.setItem(identity,device);
+          }
+        } catch { device = device || id(); unavailable = true; }
+      }
+      current = {id:id(),session,mode,level,puzzle,status:'playing',ms:0,events:[]};
+      mark('start');
+      sync();
+    }
+    function transition(from,to,name,detail){
+      if(!current || current.status!==from) return;
+      tick();
+      current.status = to;
+      sync();
+      mark(name,detail);
+    }
+    function touch(){
+      if(!current || !visible || current.status!=='playing') return;
+      const day = dateKey(now());
+      if(current.events[0][1]!==day && !current.events.some(e => e[2]==='active_day' && e[1]===day))
+        mark('active_day');
+    }
+    function checkpoint(){ if(since!==null){ tick(); persist(); } }
+    function setVisible(value){
+      if(value===visible) return;
+      checkpoint(); visible = value; sync();
+    }
+    function setModal(value){
+      if(value===modal) return;
+      checkpoint(); modal = value; sync();
+    }
+    function read(){
+      tick();
+      const all = new Map();
+      if(device && !erasedElsewhere && storage){
+        const base = prefix+device+':';
+        try {
+          for(let i=0;i<storage.length;i++){
+            const key = storage.key(i);
+            if(!key?.startsWith(base)) continue;
+            try {
+              const r = JSON.parse(storage.getItem(key));
+              if(!r || base+r.id!==key || !/^m[a-f0-9]{24}$/.test(r.id) ||
+                 !/^m[a-f0-9]{24}$/.test(r.session) || !Object.hasOwn(formats,r.mode) ||
+                 !Number.isSafeInteger(r.level) || r.level<1 || !Number.isFinite(r.ms) || r.ms<0 ||
+                 !(r.mode==='rush'?['playing','finished','left']:['playing','blocked','won','lost','left']).includes(r.status) ||
+                 !Array.isArray(r.events) || r.events[0]?.[2]!=='start' ||
+                 !r.events.every(e => Array.isArray(e) && e.length===5 && typeof e[0]==='string' &&
+                    /^\d{4}-\d\d-\d\d$/.test(e[1]) && typeof e[2]==='string' &&
+                    typeof e[3]==='string' && Number.isFinite(e[4]))) throw Error();
+              all.set(r.id,r);
+            } catch { damaged = true; }
+          }
+        } catch { unavailable = true; }
+      }
+      for(const [k,v] of unsaved) all.set(k,v);
+      if(current && !erasedElsewhere) all.set(current.id,{...current,ongoing:true});
+      const runs = Array.from(all.values()).sort((a,b)=>a.events[0][0].localeCompare(b.events[0][0]));
+      const time = now();
+      return {device:device || '',runs,day:dateKey(time),at:time.toISOString(),
+        unavailable, damaged, erasedElsewhere};
+    }
+    // “清空”仅在首页可用。其他页面见到身份键变化后停止写入旧数据。
+    function invalidate(){
+      erasedElsewhere = true; unsaved.clear(); current = null; sync();
+    }
+    function clear(){
+      if(erasedElsewhere || current) return false;
+      try {
+        if(storage){
+          for(let i=storage.length-1;i>=0;i--){
+            const key = storage.key(i);
+            if(key?.startsWith(prefix) && key!==identity) storage.removeItem(key);
+          }
+          storage.removeItem(identity);
+        }
+      } catch { unavailable = true; return false; }
+      device = null; usedChars = null; unsaved.clear(); damaged = false; unavailable = !storage; return true;
+    }
+    return {start,leave,touch,mark,setVisible,setModal,checkpoint,read,clear,
+      changed(e){ if(e.key?.startsWith(prefix)) usedChars=null; if(e.key===null || (e.key===identity && device && e.newValue!==device)) invalidate(); },
+      fail:left=>transition('playing','blocked','slot_full',String(left)),
+      revive:way=>{ transition('blocked','playing','revive',way); touch(); },
+      finishRush:score=>transition('playing','finished','rush_score',String(score)),
+      win:stars=>transition('playing','won','win',String(stars || ''))};
+  }
+
+  // 每次进入关卡只占一个分母；可复活的槽满是事件，和最终失败局数分开。
+  function outcome(r){
+    if(r.ongoing && (r.status==='playing' || r.status==='blocked')) return 'pending';
+    if(r.status==='blocked') return 'lost';
+    if(r.status==='playing') return 'left'; // 未结算快照：刷新、强退或其他标签页
+    return r.status;
+  }
+  function bucket(){ return {starts:0,won:0,lost:0,left:0,pending:0,full:0,revives:0,ms:0}; }
+  function summarize(snapshot){
+    const total = bucket(), levels = new Map(), days = new Set(), sessions = new Set();
+    const ads = Object.fromEntries(Object.keys(placements).map(p=>[p,{offer:0,start:0,complete:0,cancel:0,grant:0}]));
+    let inter=0, closed=0, shares=0,orders=0,grabs=0;
+    const rush={starts:0,finished:0,best:0,ms:0};
+    for(const r of snapshot.runs){
+      // 计时模式单独计纪录，不参与解谜通过率。
+      for(const [,day,name,detail] of r.events){
+        if(name==='order_hit')orders++;
+        if(name==='rainbow')grabs++;
+      }
+      if(r.mode==='rush'){
+        sessions.add(r.session);rush.starts++;rush.ms+=Math.round(r.ms);
+        if(r.status==='finished')rush.finished++;
+        for(const [,day,name,detail] of r.events){
+          if(name==='start'||name==='active_day')days.add(day);
+          if(name==='rush_score'&&Number.isFinite(+detail))rush.best=Math.max(rush.best,+detail);
+        }
+        continue;
+      }
+      const key = r.mode+'-'+r.level;
+      if(!levels.has(key)) levels.set(key,{mode:r.mode,level:r.level,...bucket()});
+      const row = levels.get(key);
+      sessions.add(r.session);
+      for(const b of [total,row]){
+        b.starts++; b[outcome(r)]++; b.ms+=Math.round(r.ms);
+      }
+      for(const [,day,name,detail] of r.events){
+        if(name==='start' || name==='active_day') days.add(day);
+        if(name==='slot_full'){ total.full++; row.full++; }
+        if(name==='revive'){ total.revives++; row.revives++; }
+        if(name==='inter_show') inter++;
+        if(name==='inter_close') closed++;
+        if(name==='share_done') shares++;
+        if(name.startsWith('ad_') && Object.hasOwn(ads,detail) && Object.hasOwn(ads[detail],name.slice(3)))
+          ads[detail][name.slice(3)]++;
+      }
+    }
+    const first = Array.from(days).sort()[0] || '';
+    function retention(n){
+      if(!first) return '未开局';
+      const target = naturalDay(first)+n;
+      if(Array.from(days).some(d=>naturalDay(d)===target)) return '已回访';
+      return naturalDay(snapshot.day)>target ? '未回访' : '待观察';
+    }
+    const rows = [...levels.values()].sort((a,b)=>a.mode===b.mode ? a.level-b.level : a.mode==='level' ? -1 : 1);
+    return {rush,orders,grabs,total,levels:rows,ads,inter,closed,shares,first,days:days.size,sessions:sessions.size,
+      d1:retention(1),d7:retention(7)};
+  }
+
+  // UTF-8 BOM、CRLF 和双引号，兼容中文 Excel。文本值禁止以公式前缀开头。
+  function csv(rows){
+    function quote(value){
+      let s = String(value ?? '');
+      if(typeof value==='string' && /^[\s\uFEFF]*[=+@-]/.test(s)) s = "'"+s;
+      return '"'+s.replace(/"/g,'""')+'"';
+    }
+    return '\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
+  }
+  function eventsCSV(data){
+    const rows = [['schema','exported_at_utc','export_day','device_id','session_id','attempt_id',
+      'mode','level','puzzle_date','outcome','attempt_ms','event_no','event_at_utc','event_day',
+      'event','detail','elapsed_ms','simulated','real_revenue_cny']];
+    for(const r of data.runs){
+      r.events.forEach(([ts,d,name,detail,ms],i)=>rows.push([version,data.at,data.day,data.device,
+        r.session,r.id,r.mode,r.level,r.puzzle,outcome(r),Math.round(r.ms),i+1,ts,d,name,detail,ms,
+        /^(ad_|inter_|share_)/.test(name)?1:'','']));
+    }
+    return csv(rows);
+  }
+  function summaryCSV(data){
+    const x=summarize(data);
+    const rows=[['版本','设备ID','导出时间UTC','分组','项目','指标','数值','单位','分子','分母']];
+    const put=(group,item,key,val,unit='',n='',d='')=>rows.push([version,data.device,data.at,group,item,key,val,unit,n,d]);
+    const overview = (key,val,unit) => put('本机','全部',key,val,unit);
+    overview('冲刺开局',x.rush.starts,'局'); overview('冲刺结束',x.rush.finished,'局');
+    overview('冲刺最高分',x.rush.best,'分');overview('冲刺有效时长',x.rush.ms/1000,'秒');
+    overview('完成订单',x.orders,'单');overview('彩虹爪使用',x.grabs,'次');
+    overview('首次游玩',x.first); overview('活跃天数',x.days,'天'); overview('会话数',x.sessions,'次');
+    overview('D1',x.d1); overview('D7',x.d7); overview('模拟分享成功',x.shares,'次');
+    for(const b of [x.total,...x.levels]){
+      const k=b===x.total?'全部':formats[b.mode]+' '+b.level;
+      const line=(key,val,u='局')=>put('关卡',k,key,val,u);
+      line('开局',b.starts); line('通关',b.won); line('最终失败',b.lost); line('中断',b.left); line('进行中',b.pending);
+      line('槽满',b.full,'次'); line('复活',b.revives,'次'); line('有效时长',b.ms/1000,'秒');
+      put('关卡',k,'通过率',rate(b.won,b.starts),'%',b.won,b.starts);
+    }
+    const combined={offer:0,start:0,complete:0,cancel:0,grant:0};
+    for(const item of Object.values(x.ads))
+      for(const k of Object.keys(combined)) combined[k]+=item[k];
+    for(const [p,a] of Object.entries({all:combined,...x.ads})){
+      const label=placements[p] || '全部';
+      for(const [k,t] of Object.entries({offer:'展示',start:'开始',complete:'完播',cancel:'放弃',grant:'发奖'}))
+        put('模拟激励',label,t,a[k],'次');
+      for(const [key,n,d] of [['启动率',a.start,a.offer],['完播率',a.complete,a.start],['转化率',a.complete,a.offer]])
+        put('模拟激励',label,key,rate(n,d),'%',n,d);
+    }
+    put('模拟插屏','结算','展示',x.inter,'次'); put('模拟插屏','结算','关闭',x.closed,'次');
+    put('广告','全部','真实收益','未接入');
+    return csv(rows);
+  }
+  return {create,summarize,eventsCSV,summaryCSV,placements,formats,pct,rate,csv};
+})();
+
+// 将计时与页面/弹窗生命周期绑定，帧循环中不读写存储。
+const trial = Trial.create({storage:(()=>{ try { return window.localStorage; } catch { return null; } })()});
+function visibility(){ trial.setVisible(!document.hidden); }
+visibility();
+document.addEventListener('visibilitychange',visibility);
+window.addEventListener('pageshow',visibility);
+window.addEventListener('pagehide',e=>{
+  trial.setVisible(false);
+  if(!e.persisted) trial.leave('pagehide');
+});
+window.addEventListener('storage',trial.changed);
+setInterval(trial.checkpoint,15000);
+
 // ---------- 基础配置 ----------
 // 7 种颜色，每种配一个符号，辨色困难 / 色弱玩家也能靠符号区分
-const PALETTE = ['#FF9F43','#4D8DF7','#FF6FAE','#2FBF71','#9D6BFF','#F2C230','#9AA6B2'];
+const PALETTE = ['#FF9B35','#549BFF','#FF81A2','#49D69B','#B08BFA','#FFD63D','#B4C3D3'];
 const SYMBOLS = ['●','★','♥','▲','◆','✚','☾'];
 const CAT_NAMES = ['橘子','蓝莓','桃桃','抹茶','葡萄','柠檬','汤圆'];
 const DIRS = [
@@ -177,7 +504,40 @@ const DIRS = [
 const BUFFER_CAP = 6;
 // 金币图标用 CSS 绘制：部分手机系统不支持金币 emoji，会显示成灰色
 const COIN = '<i class="coin"></i>';
-const PROP_UNLOCK_LEVEL = 3;
+
+// 棋盘规则不依赖 DOM、音效或统计。生成器、求解器和手势预览都从车头格起算。
+const BoardRules = {
+  ray({cols,rows},car,at){
+    const head=car.cells[0], d=DIRS[car.dir];
+    let x=head%cols+d.dx, y=Math.floor(head/cols)+d.dy, steps=0;
+    while(x>=0 && y>=0 && x<cols && y<rows){
+      const other=at(y*cols+x);
+      if(other && other!==car) return {car:other,steps};
+      x+=d.dx; y+=d.dy; steps++;
+    }
+    return {car:null,steps};
+  },
+  // 先插入同色尾部，再消除。第 7 格刚好三消时不能误判失败。
+  place(slots,car){
+    const ordered=slots.slice();
+    let pos=ordered.length;
+    for(let i=ordered.length-1;i>=0;i--){
+      if(ordered[i].color===car.color){ pos=i+1; break; }
+    }
+    ordered.splice(pos,0,car);
+    const same=ordered.filter(x=>x.color===car.color);
+    const trio=same.length>=3 ? same.slice(0,3) : [];
+    return {ordered,trio,slots:trio.length ? ordered.filter(x=>!trio.includes(x)) : ordered};
+  },
+  remaining(board){
+    return board.cars.filter(c=>c.state==='grid' || c.state==='slot' || c.state==='buffer').length;
+  },
+  result(board){
+    if(!this.remaining(board)) return 'won';
+    return board.slots.length>=board.cap ? 'blocked' : 'playing';
+  },
+  stars(board){ return board.revives || board.matchaUsed ? 1 : board.assisted ? 2 : 3; }
+};
 
 function mulberry32(seed){
   return function(){
@@ -224,12 +584,7 @@ function dailySeed(dateStr, stage){ return Number(dateStr.replace(/-/g,'')) * 10
 
 // 求解器：模拟玩家（贪心 + 随机扰动）多次尝试，找到一次通关即证明有解
 function botSolvable(cfg, cars, tries, R){
-  const {cols, rows} = cfg;
-  const blocked = (grid, c) => {
-    const d = DIRS[c.dir]; let x=c.x+d.dx, y=c.y+d.dy;
-    while(x>=0 && y>=0 && x<cols && y<rows){ const o = grid.get(y*cols+x); if(o && o!==c) return true; x+=d.dx; y+=d.dy; }
-    return false;
-  };
+  const blocked = (grid,c) => BoardRules.ray(cfg,c,k=>grid.get(k)).car;
   const g0 = new Map(); cars.forEach(c => c.cells.forEach(k => g0.set(k, c)));
   for(let t=0;t<tries;t++){
     const grid = new Map(g0); let slots = [], ok = true;
@@ -295,11 +650,7 @@ function genLevel(n, cfgIn, seed){
     cells.forEach(c => occ[c] = car); cars.push(car);
   }
   const occ0 = occ.slice(); // 开局占位快照
-  const freeIn = (grid, c) => {
-    const d = DIRS[c.dir]; let x=c.x+d.dx, y=c.y+d.dy;
-    while(inB(x,y)){ const o = grid[y*cols+x]; if(o && o!==c) return false; x+=d.dx; y+=d.dy; }
-    return true;
-  };
+  const freeIn = (grid,c) => !BoardRules.ray(cfg,c,k=>grid[k]).car;
   const isFree = c => freeIn(occ, c);
   const setDir = (c, di) => {
     if(c.len===2){ const back = c.cells[1]; c.cells = [back, c.cells[0]]; c.x = back%cols; c.y = (back/cols)|0; }
@@ -421,20 +772,26 @@ function toast(msg, ms=1800){
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), ms);
 }
 
+function boardToast(message,delay,duration){
+  const board=S;
+  setTimeout(()=>{if(!home&&S===board&&!board.over)toast(message,duration);},delay);
+}
+
 // ---------- 状态 ----------
 let S = null;
 let W=0, H=0, DPR=1, L=null;
 let press = null; // 长按预览
 
-// mode: 'level' 闯关；'daily' 每日挑战（level 参数此时表示第几关：1 或 2）
-function newGame(level, mode='level'){
+// mode: 'level' 闯关，'daily' 每日挑战，'rush' 冲刺（level 表示波次）
+function prepareBoard(level, mode){
   const daily = mode === 'daily';
-  const {cfg, cars} = daily ? genDaily(today(), level) : genLevel(level);
+  const {cfg,cars}=daily ? genDaily(today(),level) : mode==='rush' ? rushBoard(level) :
+      level===1 ? firstHarbor() : genLevel(level);
   const grid = new Array(cfg.cols*cfg.rows).fill(null);
   S = {level, mode, cfg, grid, cars:[], slots:[], buffer:[], buses:[], particles:[], floats:[],
        cap:7, history:[], revives:0, over:false, total:0, used:{},
-       combo:0, lastClear:0, lastBeat:0, tutorial: !daily && level===1, extraUsed:false,
-       firstClearDone:false, freeUndo:0, matchaAvail:false};
+       combo:0, lastClear:0, lastBeat:0, tutorial: mode==="level" && level===1, extraUsed:false,
+       charge:0,aim:false,matches:0,orders:0,grabs:0,rays:[],firstClearDone:false, freeUndo:0, matchaAvail:false};
   S.cars = cars.map((c,i) => {
     const car = {id:i, color:c.color, dir:c.dir, len:c.len, cells:c.cells.slice(), fx:c.x, fy:c.y,
       x:0, y:0, dl:0, dw:0, ang:DIRS[c.dir].a, path:[], state:'grid', scale:0, bump:null, flash:0, bang:0};
@@ -442,68 +799,774 @@ function newGame(level, mode='level'){
     return car;
   });
   S.total = S.cars.length;
+  S.order=chooseOrder();
   press = null;
   applyTheme();
   layout();
-  maybeLongGuide();
   S.cars.forEach((c,i) => {
     const p = homeOf(c), d = dimsOf(c);
     c.x=p.x; c.y=p.y; c.dl=d.l; c.dw=d.w;
     c.appear = performance.now() + 10*i;
   });
-  if(daily){
-    $('#levelLabel').textContent = `📅 今日挑战 ${level}/2`;
-    $('#sub').textContent = level === 1 ? '热身关 · 道具每局各限 1 次' : `⚠️ 难度断崖 · 今日通关率仅 ${mockPassRate()}%（示例）`;
-    if(level === 2) toast(`第 ${meta.daily.attempts} 次挑战 · 为${meta.province}加油！`, 2200);
-    refreshProps(); refreshStats();
-    return;
-  }
-  $('#levelLabel').textContent = cfg.boss ? `👑 第 ${level} 关` : `第 ${level} 关`;
-  const tips = {
-    1: '点小猫车，它会朝车头方向开走',
-    2: '凑齐 3 辆同色小车，猫咪巴士就来接走它们',
-    3: '小技巧：按住小车不放，可以预览它的路线',
-  };
-  $('#sub').textContent = tips[level] || (cfg.boss ? '👑 Boss 关：奖励翻倍！' : `剩余 ${S.total} 辆车`);
-  if(cfg.boss) toast('👑 Boss 关！过关金币翻倍', 2200);
-  if(level >= PROP_UNLOCK_LEVEL && !meta.gift){
-    meta.gift = true; ['undo','pop','shuffle','extra'].forEach(k => meta.inv[k] += 1); save();
-    setTimeout(() => toast('🎁 道具已解锁，每种送你 1 个！', 2400), 400);
-  }
-  applyStartSkills();
-  refreshProps(); refreshStats();
 }
 
-// ---------- 布局 ----------
+// 首页只画预览，不触发开局、道具礼包或养成技能。
+function newGame(level, mode='level'){
+  trial.leave('switch');
+  if(mode!=='rush')race=null;
+  home=false;closeDialog();
+  clearTimeout(toastTimer);$('#toast').classList.remove('show');
+  prepareBoard(level,mode);
+  trial.start(mode,level,mode==='daily'?today():'');
+  trial.mark('edition','island-0.5');
+  if(mode==='level'){
+    if(!meta.gift){
+      meta.gift=true;
+      for(const key of Object.keys(meta.inv))meta.inv[key]++;
+      save();
+    }
+    applyStartSkills();
+    if(S.cfg.boss)toast('灯塔站 · 本站通关奖励翻倍');
+  }
+  if(mode!=='rush')maybeLongGuide();
+  installControls();
+}
 function resize(){
-  const r = stage.getBoundingClientRect();
-  DPR = Math.min(window.devicePixelRatio || 1, 3);
-  W = r.width; H = r.height;
-  canvas.width = Math.round(W*DPR); canvas.height = Math.round(H*DPR);
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  if(S) layout();
+  const r=stage.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  W=390; H=Math.max(600,Math.min(960,r.height/r.width*390));
+  DPR=Math.min(window.devicePixelRatio||1,3);
+  canvas.width=Math.round(r.width*DPR);canvas.height=Math.round(r.height*DPR);
+  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  if(S){layout();installControls();}
+  lastHome=-100;
 }
+// 海岛快线 · 手绘矢量组件，所有坐标使用 390 宽的逻辑画布。
+const navy='#183752',ink='#193548', milk='#fff9e9',amber='#ffad27',teal='#12b6aa';
+const fontStack='"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Noto Sans CJK JP",sans-serif';
+function group(x,y,k,angle,fn){
+  ctx.save(); ctx.translate(x,y);ctx.scale(k,k);if(angle)ctx.rotate(angle);
+  ctx.lineJoin='round';ctx.lineCap='round';fn();ctx.restore();
+}
+function gradient(y1,y2,...colors){
+  const g=ctx.createLinearGradient(0,y1,0,y2);
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g;
+}
+function paint(fill,line,width=2){
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(line){ctx.strokeStyle=line;ctx.lineWidth=width;ctx.stroke();}
+}
+function oval(x,y,rx,ry,fill,line,w){
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);paint(fill,line,w);
+}
+function dot(x,y,r,fill,line,w){oval(x,y,r,r,fill,line,w);}
+function box(x,y,w,h,r,fill,line,lw){
+  rr(x,y,w,h,Math.min(r,w/2,h/2));paint(fill,line,lw);
+}
+function path(ops,fill,line,lw){
+  ctx.beginPath();
+  for(const p of ops){
+    if(p.length===2) ctx.lineTo(...p);
+    else if(p.length===4) ctx.quadraticCurveTo(...p);
+    else if(p.length===6) ctx.bezierCurveTo(...p);
+    else ctx.closePath();
+  }
+  paint(fill,line,lw);
+}
+function line(points,color=navy,w=2){path(points,null,color,w);}
+function label(str,x,y,size,color=navy,weight=800,align='center',stroke=null,lw=2,max=500){
+  str=String(str);ctx.save();
+  ctx.lineJoin='round';ctx.font=weight+' '+size+'px '+fontStack;ctx.textAlign=align;ctx.textBaseline='middle';
+  if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.strokeText(str,x,y,max);}
+  ctx.fillStyle=color;ctx.fillText(str,x,y,max);ctx.restore();
+}
+function star(x,y,r,fill='#ffcf39',stroke=navy,w=2,n=5){
+  const pts=[];
+  for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2, l=i%2?r*(n===4?.35:.57):r;pts.push([x+Math.cos(a)*l,y+Math.sin(a)*l]);}
+  path([...pts,[]],fill,stroke,w);
+}
+function paw(x,y,k,col,angle=0){
+  group(x,y,k,angle,()=>{
+    path([[-8,2],[-3,-5,2,-5,7,2],[13,9,6,11,1,9],[-4,8,-6,12,-10,8],[-12,6,-10,4,-8,2]],col);
+    for(const side of [-1,1]){oval(side*4.5,-9,3.2,4.4,col);oval(side*11,-3,2.7,4,col);}
+  });
+}
+function coin(x,y,k=1){
+  group(x,y,k,0,()=>{
+    dot(0,1,12,'#d6801b',navy,1.8);dot(0,-1,11,'#ffdb43','#fff6a2',1.4);
+    dot(0,-1,8,'#ffb71c','#eb871d',1.2);star(0,-1,6,'#fff48e',null);
+    line([[-8,-6],[-6,-9,-3,-10]],'white',2);
+  });
+}
+function cat(x,y,k,type=0,emotion='',angle=0){
+  const fur=['#ffa42d','#a6c9f9','#fff3d8','#75d3ba','#b6a0f2','#ffda60','#fffdf4'][type];
+  const detail=['#e96a22','#5687c2','#f4943b','#399982','#7250c3','#e99d20','#a7a7ad'][type];
+  group(x,y,k,angle,()=>{
+    ctx.beginPath();ctx.moveTo(-29,-10);
+    ctx.quadraticCurveTo(-32,-37,-25,-32);ctx.lineTo(-11,-23);
+    ctx.quadraticCurveTo(0,-26,11,-23);ctx.lineTo(25,-32);ctx.quadraticCurveTo(32,-36,29,-9);
+    ctx.bezierCurveTo(47,20,19,27,0,27);ctx.bezierCurveTo(-24,27,-45,16,-29,-10);
+    paint(fur,ink,3.2);
+    ctx.save();ctx.clip();
+    if(type===2){dot(-23,-17,18,'#f59539');dot(25,-16,20,'#575465');}
+    if(type!==2)for(let i=-1;i<2;i++)oval(i*8,-24,2.7,i?9:12,detail);
+    oval(0,22,27,15,'#fff9ed');
+    ctx.restore();
+    for(const side of [-1,1]){
+      path([[side*25,-26],[side*25,-14],[side*16,-20],[]],'#ff9996');
+      const a=side*14;
+      if(emotion==='happy'||(emotion==='wink'&&side>0))line([[a-4,2],[a,-5,a+4,2]],ink,3.2);
+      else if(emotion==='blink')line([[a-4,1],[a+4,1]],ink,3);
+      else{oval(a,0,4.3,5.6,ink);dot(a-1.1,-2,1.65,'white');}
+      oval(22*side,7,5,2.8,'#ff9e91');
+      line([[side*27,5],[side*38,2]],ink,1.8);
+      line([[side*27,9],[side*37,12]],ink,1.8);
+    }
+    if(emotion==='happy'||emotion==='wink')path([[-6,8],[0,12,6,8],[4,21,-5,21,-6,8]],'#fc776c',ink,2.1);
+    path([[-3,4],[3,4],[0,7],[]],ink,ink,1.3);
+    line([[-7,8],[-3,12,0,7],[3,12,7,8]],ink,2.1);
+  });
+}
+function cloud(x,y,k,col){
+  group(x,y,k,0,()=>path([[-55,4],[-55,-8,-47,-12,-33,-10],[-27,-35,-2,-33,6,-17],[17,-26,31,-20,31,-9],[50,-13,53,-2,54,4],[]],col));
+}
+function lighthouse(x,y,k){
+  group(x,y,k,0,()=>{
+    path([[-53,5],[-33,-12,-12,-11],[-6,-15,15,-13,22,-5],[31,-8,52,5],[]],'#529ea3');
+    path([[-13,0],[-7,-60],[7,-60],[13,0],[]],milk,'#326377',1.6);
+    for(const i of [0,1]){const w=8+i*2, h=-52+i*26;path([[-w,h],[w,h],[w+1.4,h+14],[-w-1.4,h+14],[]],'#ff6e53');}
+    box(-3,-10,6,10,2,navy);box(-8,-72,16,13,1,'#ffdf69','#326377',2);
+    box(-12,-61,24,4,1,milk,'#326377',2);
+    path([[-12,-72],[0,-82],[12,-72],[]],'#fa6551','#326377',2);
+    line([[0,-82],[0,-87]],'#326377',2);dot(0,-88,2,'#fc6456');
+    for(const i of [-1,1]){oval(17*i,-2,10,6,'#76c976');oval(26*i,0,6,4,'#b5da69');}
+  });
+}
+function palm(x,y,k,a,light=false){
+  const green=light?'#279a89':'#0b7569';
+  group(x,y,k,a,()=>{
+    path([[-7,0],[-7,-50,-35,-95],[-26,-97],[3,-57,8,0],[]],'#b47140',green,2);
+    for(let i=0;i<6;i++)line([[-4-i*i*.75,-10-i*13],[4-i*i*.75,-13-i*13]],'#fcc16b',2.5);
+    for(const [a,s] of [[-.36,1],[.68,1],[1.35,.7],[2.05,.98],[2.87,1.15],[3.62,.91],[-1.35,.74]]){
+      group(-28,-94,s,a,()=>{
+        path([[0,0],[22,-34,56,-21,69,6],[51,0],[42,4],[40,-5],[37,4],[27,3],[22,-6],[21,5],[9,6,0,0]],iColor(a),green,1.7);
+        line([[1,-1],[23,-14,48,-5]],'#72d463',2);
+      });
+    }
+    function iColor(a){return a===-.36||a===3.62?'#7bce57':light?'#3fc27b':'#16a778';}
+    dot(-23,-90,6,'#f5a44d',green);dot(-33,-88,5,'#f7c341',green);
+  });
+}
+// 手绘的海岸、公路和远景；主页按不同高度重新排版，不拉伸主体。
+function seashore(y,road,now){
+  box(0,0,390,H,0,gradient(0,y,'#55caf5','#a2ebff','#fff5cd'));
+  const sun=y-100;
+  dot(329,sun,52,'#fff7b451');dot(329,sun,39,'#fff4a3');dot(329,sun,32,'#ffdf67');
+  const drift=Math.sin(now/6000)*6;
+  cloud(13+drift,y-122,1.18,'#fffbef');cloud(377+drift,y-79,1.25,'#fffcf3');
+  cloud(74-drift,y-42,.62,'#fffef7');cloud(223+drift,y-50,.72,'#fffdf1');
+  for(let i=0;i<3;i++)group(241+29*i,y-80+(i===1?-16:1),i===1?.8:.58,(i-1)*.18,()=>{
+    line([[-11,-4],[-3,-5,0,2],[3,-5,11,-6]],'#36778d',2.8);
+  });
+  path([[0,y],[50,y-40,92,y-19],[145,y-56,195,y-6],[248,y-20,278,y],[0,y]],'#80c1bd');
+  path([[0,y],[30,y-36,90,y-7],[142,y-27,178,y],[0,y]],'#55b5a9');
+  box(0,y,390,road-y+40,0,gradient(y,road,'#32bedb','#66e8dc','#a0f6df'));
+  line([[0,y+2],[390,y+2]],'#faffdd',3);
+  lighthouse(333,y+6,.75);
+  const R=mulberry32(61);
+  for(let i=0;i<44;i++){
+    const x=R()*390, top=y+7+R()*(road-y-12);
+    line([[x,top],[x+R()*22+3,top]],i%3?'#e0fff9':'#27baca',i%5?1.7:3.8);
+  }
+  group(59,y+18+Math.sin(now/440)*1.5,.79,.05,()=>{
+    path([[-17,0],[17,0],[12,6],[-10,6],[]],'#fff5e4','#4a97a1',1.6);
+    path([[-14,-4],[-2,-33],[-2,-4],[]],'white');path([[1,-4],[1,-26],[13,-4],[]],'#ff7656');
+  });
+  for(let i=0;i<12;i++){box(39*i-6,road-24,9,36,3,'#ead3ad','#806d62',1.2);}
+  box(-3,road-21,396,8,3,'#fff7dc','#886951',1.5);
+  box(0,road-4,390,H-road+4,0,gradient(road,road+85,'#86a1a9','#617c8e'));
+  box(0,road-6,390,5,0,'#eff5cf');
+  for(let i=0;i<9;i++){const x=(i*80+(now*.08)%80)-104;path([[x,road+44],[x+44,road+44],[x+56,road+50],[x+9,road+50],[]],'#ffefb5');}
+  palm(19,road,1.02,.29);
+  palm(393,road+21,.78,-.2,true);
+  path([[0,road+57],[70,road+62,142,road+75,231,road+66],[304,road+60,343,road+44,390,road+50],[390,H],[0,H],[]],'#ffdfa7');
+  path([[0,road+64],[130,road+92,240,road+76],[291,road+72,345,road+54,390,road+61],[390,H],[0,H],[]],gradient(road+60,H,'#fff0c7','#fff9e8'));
+  for(const x of [0,390]){
+    group(x,road+66,1,0,()=>{
+      if(x>0)ctx.scale(-1,1);
+      for(let i=0;i<4;i++)group(1,3,1,.1+i*.45,()=>{
+        path([[0,0],[-9,-27,-3,-44,0,-44],[15,-32,13,-14,0,0]],['#1ca685','#4ec971','#209a7e','#85ce63'][i],'#207f6d',1.6);
+      });
+      group(15,-3,1,0,()=>{for(let i=0;i<5;i++)dot(8*Math.sin(i*1.256),8*Math.cos(i*1.256),6,'#ff8262');dot(0,0,4.4,'#ffe360');});
+    });
+  }
+}
+// 大巴朝左，车身悬架、眨眼、车轮和公路分别运动。
+function coach(x,y,k,now){
+  group(x,y,k,-.045,()=>{
+    oval(3,68,136,11,'#1637504a');
+    for(const x of [-95,83,-27]){
+      dot(x,52,23,'#132e42',ink,3);
+      dot(x,52,14,'#7192ab','#0e2b44',2);
+      group(x,52,1,-now/300,()=>{for(let i=0;i<3;i++)dot(9*Math.sin(i*2.094),9*Math.cos(i*2.094),2.8,'#deeee9');});
+      dot(x,52,5,'#ffffe0');
+    }
+    group(0,Math.sin(now/180)*1.8,1,0,()=>{
+      // roof rack + luggage
+      box(39,-84,48,13,5,'#b98047',ink,3);
+      box(50,-100,31,22,5,'#ff8263',ink,3);
+      box(13,-94,40,22,5,'#44ced0',ink,3);
+      box(23,-94,5,22,1,milk);box(67,-99,4,18,1,milk);
+      box(-7,-80,116,9,4,'#4a849c',ink,3.3);
+      path([[-134,32],[-134,-26,-112,-64,-74,-68],[-39,-74,77,-73,110,-61],[135,-53,138,-20,138,20],[138,48,128,52,114,53],
+        [110,17,54,17,53,58],[-1,60],[-3,20,-52,20,-55,60],[-113,59],[-132,57,-134,49,-134,32]],gradient(-67,60,'#fff4b6','#ffcb45','#ffad1c'),ink,4);
+      box(-129,16,265,16,6,'#ed6b34');
+      box(-127,15,262,8,3,'#fff6db');
+      path([[-129,-7],[-124,-39,-107,-56,-84,-56],[-53,-56],[-24,-56,-17,-23,-17,0],[-29,13,-103,14,-129,5],[]],'#26516c',ink,3.5);
+      path([[-125,-8],[-116,-50,-86,-52],[-53,-52],[-26,-53,-21,-6],[-60,-26,-98,-17,-125,-8]],'#83d7e8');
+      for(let i=0;i<2;i++){
+        const a=23+65*i;box(a-28,-51,58,60,13,'#26516c',ink,3.5);
+        ctx.save();rr(a-27,-50,56,58,12);ctx.clip();
+        box(a-27,-50,56,41,6,'#8edfed');
+        cat(a,-15,.79,i?1:2,i?'happy':(now%4600<100?'blink':''),i?.1:-.09);
+        ctx.restore();
+        for(const off of [-16,13])oval(a+off,8,7,5.5,i?'#bddcf7':'#fff6dc',ink,1.6);
+      }
+      // 司机和遮阳帽
+      cat(-72,-21,1.09,0,now%3100<110?'blink':'wink',-.07);
+      group(-75,-46,1,-.06,()=>{
+        path([[-21,0],[-31,-21,21,-26,23,-4],[11,2,-21,0]],'#148dbe',ink,2.8);
+        box(-27,-5,50,8,4,'#25649b',ink,2);paw(-3,-11,.41,'#ffe355');
+      });
+      oval(-78,8,23,7,'#406681',ink,3);
+      for(const a of [-96,-61])oval(a,5,8,6,'#ffce75',ink,2);
+      box(-140,-12,11,17,4,'#ff8750',ink,3);box(-22,-10,12,17,4,'#ff8552',ink,3);
+      path([[-134,17],[-111,9,-50,10,-18,15],[-10,27,-11,36,-17,42],[-25,55,-109,53,-128,44],[-135,42,-134,17]],'#ffc334',ink,2.6);
+      for(const a of [-117,-33]){
+        dot(a,29,10,'#fff4c6',ink,2.7);dot(a-2,26,4,'white');
+      }
+      line([[-91,26],[-86,37,-76,27],[-68,38,-61,26]],ink,3.2);
+      oval(-76,23,4.2,2.8,ink);
+      for(const s of [-1,1])for(let j=0;j<2;j++)line([[-76+s*23,31+j*4],[-76+s*31,30+j*6]],'#de721c',1.8);
+      box(-139,43,130,13,6,'#fff6da',ink,3);box(-96,45,38,14,3,'#277395',ink,2);
+      label('MIAO',-77,51,9,'white',900);
+      box(117,23,18,12,4,'#fc654c',ink,2);
+      paw(25,39,1.06,'#ee6a28',-.14);
+      line([[53,30],[61,30]],ink,2);line([[122,-24],[124,-7]],'#fff8bc',4);
+    });
+    for(const [sx,sy] of [[143,56],[157,46],[166,59],[179,49]])dot(sx+Math.sin(now/320)*4,sy,5+sx%8,'#fff9e7d9');
+  });
+}
+
+
+function badgeArt(id,x,y,k=1){
+  group(x,y,k,0,()=>{
+    if(id==='sound'){
+      path([[-12,-4],[-7,-4],[1,-11],[1,11],[-7,4],[-12,4],[]],navy,navy,1.3);
+      if(meta.sound){line([[5,-5],[10,0,5,5]],navy,2.5);line([[9,-9],[18,0,9,9]],navy,2.5);}
+      else {line([[6,-4],[13,4]],navy,2.6);line([[13,-4],[6,4]],navy,2.6);}
+    } else if(id==='pause'){
+      for(const i of [-1,1])box(5*i-3,-10,6,20,2,navy);
+    } else if(id==='help'){label('?',0,-1,24,navy,900);}
+    else if(id==='home'||id==='town'){
+      box(-14,-6,28,21,4,'#fff1b6',navy,2.4);
+      box(7,-18,5,12,1,'#ff9960',navy,2);
+      path([[-18,-4],[0,-19],[18,-4],[15,0],[0,-10],[-15,1],[]],'#ff7259',navy,2.3);
+      box(-5,3,10,12,3,'#4ac4d7',navy,1.8);dot(2,10,1,milk);
+      if(id==='town'){dot(13,10,5,'#6ac982',navy,2);dot(18,12,3.8,'#8ed476',navy,1.6);}
+    } else if(id==='shirt'){
+      path([[-7,-16],[-19,-10],[-14,0],[-10,-3],[-11,14],[11,14],[10,-3],[14,0],[20,-10],[7,-16],[0,-7,-7,-16],[]],'#a491ff',navy,2.4);
+      paw(0,2,.55,'#fff8e8',.12);line([[-8,10],[8,10]],'#d5c9ff',1.8);
+    } else if(id==='book'){
+      box(-15,-16,30,34,4,'#4fc5d1',navy,2.2);
+      box(-13,-12,30,26,2,milk,navy,2);
+      box(-15,-17,30,28,4,'#55d5bf',navy,2.3);
+      line([[-10,-14],[-10,9]],'#1d797d',2);paw(2,-2,.58,milk,.19);
+      path([[5,12],[5,20],[8,17],[11,20],[11,12]],'#ff795f',navy,1.5);
+    } else if(id==='rank'){
+      box(-18,-12,36,13,5,'#ffd450',navy,2.4);box(-14,-8,28,5,1,'#fff5dc',navy,1.5);
+      box(-3,2,6,11,2,amber,navy);box(-11,12,22,5,1,'#f17c4d',navy);
+      path([[-12,-16],[12,-16],[12,5,0,8],[-12,5,-12,-16]],'#ffce35',navy,2.2);
+      star(0,-6,6,'#fffaac','#ea8a26',1);
+    } else if(id==='rush'){
+      box(-6,-19,12,5,2,'#f59445',navy,1.8);dot(0,2,16,'#ffd34e',navy,2.4);
+      dot(0,2,12,'#fffced',navy,1.4);
+      path([[-1,-9],[-7,3],[-1,3],[-3,12],[7,0],[2,0],[5,-9],[]],'#ff7351','#af4829',1.2);
+    } else if(id==='daily'){
+      box(-16,-14,32,31,5,'#fffde3',navy,2.5);box(-16,-14,32,10,4,'#ff8159',navy,2);
+      for(const i of [-1,1])box(9*i-2,-18,4,8,2,milk,navy,1.7);star(0,6,8,'#ffce38','#e09321',1.5);
+    } else if(id==='undo'){
+      line([[-11,-7],[5,-7],[18,-7,18,10,4,10],[-3,10]],navy,9);
+      line([[-11,-7],[5,-7],[18,-7,18,10,4,10],[-3,10]],'#5edef2',5.5);
+      path([[-17,-7],[-5,-17],[-5,3],[]],'#5edef2',navy,2);
+    } else if(id==='pop'){
+      box(-16,0,32,15,4,'#ffba52',navy,2.3);
+      for(const a of [-9,0,9])line([[a,6],[a,10]],'#c27430',2.5);
+      path([[0,-18],[-11,-7],[-4,-7],[-4,5],[4,5],[4,-7],[11,-7],[]],'#fff7c7',navy,2.1);
+    } else if(id==='shuffle'){
+      for(const s of [-1,1]){
+        const p=[[-15,s*9],[-1,s*9,0,-s*9,12,-s*9]];
+        line(p,navy,8);line(p,s===1?'#c594ff':'#f396d0',4.3);
+        path([[9,-s*16],[18,-s*9],[9,-s*2],[]],s===1?'#c594ff':'#f396d0',navy,1.7);
+      }
+    } else if(id==='extra'){
+      box(-15,-14,30,30,7,'#20ad95',navy,2.3);box(-15,-16,30,28,7,'#63e4b6',navy,2.3);
+      line([[-8,-2],[8,-2]],milk,5);line([[0,-10],[0,6]],milk,5);
+    }
+  });
+}
+function chip(x,y,w,h,r,fill,edge,depth=4,outline=navy){
+  box(x,y+depth,w,h,r,edge,outline,2.6);
+  box(x,y,w,h,r,fill,outline,2.6);
+  line([[x+r*.9,y+4],[x+w-r*.9,y+4]],'#ffffff69',2.7);
+}
+function bubble(x,y,id){
+  dot(x,y+3,19,'#35899e',navy,2);
+  dot(x,y,19,milk,navy,2);
+  badgeArt(id,x,y,.86);
+}
+function homeLayout(){
+  const k=Math.min(1.075,H/812),road=H-401*k;
+  return {k,road,start:road+88*k,second:road+175*k,nav:road+291*k,top:34};
+}
+function logo(x,y,k,t){
+  group(x,y,k,-.045,()=>{
+    for(let i=0;i<4;i++){
+      const a='喵了个车'[i];
+      group((i-1.5)*74,[-4,0,1,-3][i]+Math.sin(t/520+i)*1.6,1,[-.08,.06,-.065,.09][i],()=>{
+        ctx.scale(1,1.06);
+        label(a,0,7,69,navy,900,'center',milk,17);
+        label(a,0,7,69,navy,900,'center',navy,12);
+        label(a,0,-1,69,navy,900,'center',navy,11);
+        label(a,0,-2,69,i%2===0?'#fff9ed':'#ffdf43',900,'center',i%2===0?'#fff9ed':'#ffdf43',2);
+      });
+    }
+    star(-153,-40,13,'#ffe64a',navy,2.4,4);star(158,22,9,'#fffce3',navy,2.2,4);
+    group(0,62,1,.046,()=>{
+      for(const s of [-1,1])path([[s*58,-11],[s*102,-8],[s*93,4],[s*103,16],[s*63,14],[]],'#ef6147',navy,2.4);
+      box(-77,-17,154,34,10,'#fa7851',navy,2.7);
+      label('海 岛 快 线',0,-1,18,'#fffcee',900,'center','#a73b2c',1.2);
+      for(const side of [-1,1])paw(side*57,0,.49,'#fff4b7',side*.2);
+    });
+  });
+}
+function drawHome(now){
+  const {k,road,start,second,nav,top}=homeLayout();
+  const horizon=road-105*k;
+  seashore(horizon,road,now);
+  coach(189,road-32*k,1.02*k,now);
+  logo(195,top+110*k,Math.min(1.035,.38+.62*k),now);
+  for(const [x,w,amount,type] of [[18,85,meta.coins,0],[113,74,meta.stars,1]]){
+    box(x,top-14,w,29,15,'#fffef2',navy,2.3);
+    if(!type)coin(x+13,top,1.12);else star(x+13,top,16,'#ffdf47',navy,2.1);
+    label(String(amount),x+w/2+11,top-.8,16,navy,900,'center',null,0,w-34);
+  }
+  bubble(307,top,'help');bubble(357,top,'sound');
+  const startH=66*k;
+  chip(31,start,328,startH,26,gradient(start,start+startH,'#ff9854','#ff6749'),'#d54b32',6);
+  group(82,start+startH/2,.95,0,()=>path([[-8,-12],[10,0],[-8,12],[]],milk,milk,4));
+  label(meta.level===1?'开始发车':'继续发车',168,start+startH/2-1,26,milk,900,'center','#ce482f',2.7);
+  box(240,start+startH/2-15,86,31,16,'#c84028a0');
+  label('第 '+meta.level+' 站',283,start+startH/2-1,15,'#fff9d0',800,'center',null,0,74);
+  const sy=second+32*k;
+  for(const [x,icon,title,sub,bg,edge] of [[31,'rush','限时冲刺',bestScore?'纪录 '+bestScore+' 分':'60 秒挑战','#38caba','#138987'],[202,'daily','每日挑战',meta.daily.cleared?'今日已通关':'第 '+meta.daily.stage+' / 2 关','#649ef1','#4268b9']]){
+    chip(x,second,157,64*k,19,bg,edge);
+    badgeArt(icon,x+30,sy,.99);
+    label(title,x+99,sy-10*k,17,'#fffef7',900,'center',edge,1.8);
+    label(sub,x+99,sy+12*k,12,'#153451',800,'center',null,0,99);
+  }
+  line([[29,nav-27*k],[361,nav-27*k]],'#ebc991',1.4);
+  for(const [i,name] of ['小镇','装扮','图鉴','排行'].entries()){
+    const x=64+i*87.3;
+    badgeArt(['town','shirt','book','rank'][i],x,nav+7*k,1*k);
+    label(name,x,nav+39*k,14,navy);
+    if(i===0 && townNext() && meta.stars>=townNext().cost)dot(x+19,nav-7*k,5.6,'#ff5d47',milk,1.9);
+  }
+  label('内测记录   ·   CSV 导出',195,H-24*k,12,'#6b787e',600);
+}
+
+
+// 棋盘与工具栏共用逻辑尺寸。根据屏幕高度留出路线提示和临时区。
 function layout(){
-  const {cols, rows} = S.cfg;
-  const slotSize = Math.min((W - 40) / 8, 50);
-  const trayH = slotSize + 16;
-  const bufH = slotSize * 0.9;
-  const bottomBlock = trayH + bufH + 26;
-  const cell = Math.min((W - 28) / cols, (H - bottomBlock - 20) / rows, 64);
-  const bw = cell*cols, bh = cell*rows;
-  const freeH = H - bottomBlock - bh;
-  const bx = (W - bw)/2, by = Math.max(12, freeH * 0.7); // 棋盘靠近槽位，减少视线移动
-  const trayY = H - trayH - 8;
-  const bufY = trayY - bufH - 8;
-  L = {cell, bx, by, bw, bh, slotSize, trayY, trayH, bufY, bufH};
+  const {cols,rows}=S.cfg, k=Math.min(1,H/765);
+  const trayY=H-166*k, trayH=62*k, slotSize=Math.min(43,48*k), bufH=42*k;
+  const bufY=trayY-53*k, start=111*k+16,end=bufY-18;
+  const cell=Math.min(346/cols,(end-start)/rows,85);
+  const bw=cols*cell,bh=rows*cell,bx=(W-bw)/2,by=start+(end-start-bh)/2;
+  L={cell,bx,by,bw,bh,slotSize,trayY,trayH,bufY,bufH,k,foot:H-53*k};
 }
+function paletteLine(i){return ['#aa4e18','#1e549d','#b1365e','#137863','#624799','#a87915','#48637a'][i];}
+function drawCar(c,now){
+  let x=c.x,y=c.y;
+  if(c.bump){
+    const t=(now-c.bump.t)/320;
+    if(t>=1) c.bump=null;
+    else { const d=DIRS[c.dir], off=c.bump.dist*Math.sin(Math.min(1,t*1.25)*Math.PI);x+=d.dx*off;y+=d.dy*off; }
+  }
+  if(c.bang && now>c.bang && now-c.bang<260)x+=Math.sin(now/14)*3;
+  const i=c.color,col=PALETTE[i],rim=paletteLine(i);
+  const l=c.dl,w=c.dw,s=Math.min(w,l),grid=c.state==='grid',free=grid&&!blockerOf(c).car;
+  const lit=grid&&S.order===i&&S.mode!=='daily', use=grid&&S.aim;
+  if(s<1||c.scale<=0)return;
+  group(x,y,c.scale,c.ang,()=>{
+    if(lit||use){
+      const a=use?'#ffffff':'#ffcf21';
+      box(-w/2-5,-l/2-4,w+10,l+8,s*.36,'#fffabb89',a,2.4+Math.sin(now/190)*.65);
+    }
+    box(-w/2+1,-l/2+3,w,l,s*.27,'#132b4e3b');
+    for(const m of [-1,1])for(const z of (l>w*1.5?[-.36,-.13,.13,.36]:[-.27,.27]))
+      box(m*w/2-s*.07,l*z-s*.112,s*.14,s*.224,3,'#253747');
+    const b=-l/2,cap=l/2;
+    for(const side of [-1,1]){
+      path([[side*w*.47,b+s*.24],[side*w*.43,b-s*.045,side*w*.36,b-s*.06],[side*w*.12,b+s*.12],[]],col,ink,s*.038);
+      path([[side*w*.4,b+s*.14],[side*w*.36,b+s*.014],[side*w*.23,b+s*.08]],'#ffa6ab');
+    }
+    box(-w/2,b,w,l,s*.25,rim,ink,Math.max(1.45,s*.045));
+    box(-w*.49,b+s*.015,w*.98,l-s*.092,s*.244,col);
+    line([[-w*.39,b+s*.22],[-w*.37,b+s*.07,-w*.22,b+s*.07],[w*.22,b+s*.07],[w*.37,b+s*.07,w*.38,b+s*.2]],'#ffffff7a',s*.046);
+    // 车头白色箭头，车尾是第二种辨色标记。
+    const a=b+s*.14;
+    if(grid || c.path.length || !c.state){
+      const arr=[[-s*.143,a+s*.091],[0,a-s*.025],[s*.143,a+s*.091]];
+      line(arr,rim,s*.143);line(arr,free||use||!grid?'white':'#ffffffb3',s*.086);
+    }
+    const cy=b+s*.497;
+    box(-w*.409,cy-s*.175,w*.818,s*.36,s*.167,'#fff9e5',rim,s*.022);
+    for(const m of [-1,1]){
+      const ex=m*s*.185;
+      oval(ex,cy-s*.018,s*.047,s*.068,ink);
+      dot(ex-s*.009,cy-s*.037,s*.014,'white');
+      oval(m*s*.296,cy+s*.052,s*.06,s*.032,'#ff9c93');
+    }
+    line([[-s*.08,cy+s*.02],[-s*.054,cy+s*.096,0,cy+s*.028],[s*.06,cy+s*.096,s*.08,cy+s*.02]],ink,s*.027);
+    const sy=cap-s*.254;
+    group(0,sy,1,-c.ang,()=>label(SYMBOLS[i],0,-s*.021,s*.265,'#fffef1',900,'center',rim,s*.04));
+    if(l>w*1.5){
+      box(-w*.39,cy+s*.27,w*.78,l-s*1.22,s*.13,rim);
+      box(-w*.33,cy+s*.32,w*.66,l-s*1.33,s*.095,'#ffffff75');
+      group(0,s*.12,s/64,-c.ang,()=>{coin(0,0,.98);label('3',0,-1,13,navy,900);});
+    }
+    if(skinOn(i)){group(-w*.34,b+s*.06,1,-c.ang,()=>label(CAT_INFO[i].skin,0,0,s*.36,ink));}
+    if(c.bang&&now>c.bang&&now-c.bang<380)box(-w/2,b,w,l,s*.24,'#ff555e72','#d13744',2);
+  });
+  if(c.bang && now>c.bang && now-c.bang<550)label('!',x+s*.38,y-s*.6,20,'#ff5f3b',900,'center','white',4);
+}
+function drawBoard(){
+  const {bx,by,bw,bh,cell}=L;
+  const road=S.cfg.boss?'#7774a8':'#7297a1';
+  box(bx-9,by-5,bw+18,bh+18,19,'#48828b',navy,2.6);
+  box(bx-9,by-10,bw+18,bh+18,19,'#ffedbf',navy,2.6);
+  box(bx-3,by-4,bw+6,bh+6,14,road,navy,1.9);
+  for(let r=0;r<S.cfg.rows;r++)for(let c=0;c<S.cfg.cols;c++){
+    const x=bx+c*cell,y=by+r*cell;
+    box(x+1,y+1,cell-2,cell-2,Math.min(9,cell*.19),((r+c)%2)?'#ffffff11':'#ffffff23');
+    if(!S.grid[r*S.cfg.cols+c])paw(x+cell/2,y+cell/2,cell*.011,'#ffffff40',-.18);
+    if(c&&r){line([[x-3,y],[x+3,y]],'#efffe4a0',1.8);line([[x,y-3],[x,y+3]],'#efffe4a0',1.8);}
+  }
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++)dot(i?bx+bw:bx,j?by+bh:by,2.1,'#fff6d9',navy,1);
+}
+function drawBackdrop(now){
+  const {k}=L, th=appliedTheme;
+  box(0,0,W,H,0,gradient(0,H,'#7ce0fa','#bcf0df',th===THEMES[6]?'#a3aeda':th.bg2,'#fff2cc'));
+  cloud(21,99*k,.69,'#f7ffeed0');cloud(370,82*k,.86,'#f7ffeed0');
+  for(let i=0;i<7;i++){
+    const y=136+i*77+Math.sin(now/950+i)*3;
+    for(const x of [0,390])line([[x-22,y],[x-13,y-6,x-4,y],[x+6,y+6,x+16,y]],'#ffffff79',3.7);
+  }
+  for(let j=0;j<2;j++)for(let i=0;i<3;i++){
+    const x=j?W-5:5;
+    group(x,L.by+L.bh*(.19+i*.31),.75,.04,()=>{if(j)ctx.scale(-1,1);
+      path([[-9,18],[-12,-15,6,-29,14,-34],[23,-11,9,6,-9,18]],i===2?th.frame:'#69c588');
+      path([[-10,19],[-1,-6,19,-8,28,-7],[17,10,6,16,-10,19]],'#2ba889');
+      if(i===1){for(let n=0;n<5;n++)dot(6+Math.cos(n*1.256)*6,5+Math.sin(n*1.256)*6,4,'#fff8dc');dot(6,5,3,'#ffb237');}
+    });
+  }
+}
+function station(n){return ['贝壳港','椰风路','珊瑚湾','帆船街','灯塔山','浪花桥','薄荷岛','礁石滩','日落坡','星光码头'][(n-1)%10];}
+function drawHeader(now){
+  const {k}=L,t=31*k,y=81*k,rush=S.mode==='rush',daily=S.mode==='daily',p=remaining();
+  bubble(34,t,'pause');bubble(357,t,'sound');
+  if(rush){
+    const seconds=Math.ceil(race.left/1000);
+    label(seconds+' s',102,t-1,23,seconds<=10?'#c6382c':navy,900);
+    label(race.score+' 分',201,t-1,24,navy,900,'center',null,0,115);
+    if(race.chain>0){
+      box(275,t+13*k,44,4,2,'#327585');
+      box(275,t+13*k,44*race.chain/3500,4,2,'#ffb325');
+    }
+    label('×'+Math.max(1,race.combo),297,t-1,19,'#923e28',900,'center','#fff7cc',3);
+  }else{
+    label(daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+station(S.level),162,t-1,18,navy,900,'center',null,0,187);
+    coin(274,t,.93);label(meta.coins,310,t-1,15,navy,800,'center',null,0,44);
+  }
+  box(16,y-23*k+3,358,45*k,16,'#64a9b2',navy,2);
+  box(16,y-23*k,358,45*k,16,'#fffdf2',navy,2.2);
+  if(daily){
+    label(S.level===1?'热身赛':'巅峰赛',68,y-1,16);
+    label('道具各限一次',163,y-1,13,'#487085');
+  } else {
+    const c=S.order??0;
+    cat(43,y,.43*k,c,'happy');
+    label(p?'下一单':'已送达',101,y-1,14);
+    box(131,y-14*k,83,28*k,12,p?PALETTE[c]:'#82d697',p?paletteLine(c):'#43886e',1.5);
+    label(p?SYMBOLS[c]+' '+CAT_NAMES[c]+' ×3':'完成',172,y-1,13,ink,800);
+  }
+  const progress=(S.total-p)/S.total;
+  label(rush?'第 '+race.wave+' 波':'送回家',255,y-8*k,11,'#376479',700);
+  label((S.total-p)+' / '+S.total,330,y-8*k,12);
+  box(229,y+4*k,125,9*k,5,'#d1e6e4');
+  if(progress)box(229,y+4*k,125*progress,9*k,5,'#23b28e');
+}
+function drawTray(now){
+  const {trayY,trayH,slotSize:s,k,bufY,bufH,foot}=L;
+  const danger=S.slots.length>=S.cap-2&&!S.over;
+  box(0,foot-29*k,390,H-foot+30,0,'#fff6da');
+  const rim=danger?'#d44037':navy;
+  box(12,trayY+4,366,trayH,17,'#123551',rim,2.5);
+  box(12,trayY,366,trayH,17,danger?'#af5753':'#326682',rim,2.5);
+  const count=S.slots.length;
+  for(let i=0;i<S.cap;i++){
+    const c=slotCenter(i,S.cap);
+    box(c.x-s/2,c.y-s/2,s,s,11,i===7?'#ffd988':'#b3d2d7',ink,1.6);
+    box(c.x-s/2+1,c.y-s/2+4,s-2,s-5,9,i===7?'#fff2b7':'#edf8ed');
+    if(i>=count)paw(c.x,c.y+1,.61,danger?'#ff9689':'#c8dfdb',i%2?-.18:.18);
+  }
+  if(S.buffer.length){
+    const a=bufCenter(0),b=bufCenter(BUFFER_CAP-1);
+    box(a.x-bufH*.55,bufY-2,b.x-a.x+bufH*1.1,bufH+4,10,'#fffde8bd','#60938c',1.4);
+    for(let i=0;i<BUFFER_CAP;i++)dot(bufCenter(i).x,bufY+bufH/2,2,'#91b7ae');
+  }else if(!S.buses.length){
+    const msg=S.aim?'点任意一辆车，抓齐同色三辆':danger?'还剩 '+(S.cap-count)+' 格，先消一组！':
+      S.mode==='daily'?'今日挑战 · 长按小车预览路线':
+      S.charge===2?'彩虹爪已就绪，点下方爪印选颜色':
+      S.mode==='rush'?'连续三消叠加分数，槽满扣 5 秒':
+      S.tutorial&&!S.reshuffled&&S.matches===0?'点金框小车，凑齐三辆同色车':
+      S.matches===0?'按箭头方向出车，长按可预览路线':'按单消除充满两格，普通三消充一格';
+    label(msg,195,trayY-25*k,14,danger?'#b83132':navy,800,'center','#fff4dd',3,360);
+  }
+  if(danger)box(10,trayY-2,370,trayH+5,19,null,'rgba(255,83,69,'+(.62+.35*Math.sin(now/115))+')',3);
+}
+function toolXs(){return S.mode==='daily' ? [57,149,241,333] : [43,113,277,347];}
+function drawTools(now){
+  const {foot,k}=L, rush=S.mode==='rush',daily=S.mode==='daily';
+  for(const [i,key] of ['undo','pop','shuffle','extra'].entries()){
+    const x=toolXs()[i],y=foot-10*k;
+    const n=rush||daily?(S.used[key]?0:1):meta.inv[key]+(key==='undo'?S.freeUndo:0);
+    group(x,y,k,0,()=>{
+      const used=((daily||rush)&&!n) || (key==='extra'&&S.cap===8);
+      ctx.globalAlpha=used ? .53 : 1;
+      chip(-23,-23,46,46,13,'#fffcf3','#e2c296',3);
+      badgeArt(key,0,0,.84);
+      dot(20,-19,9.5,used?'#768893':'#fc7357',navy,1.5);
+      label(used?'✓':n||'+',20,-20,12,milk,800,'center',null,0,16);
+      label(['撤回','移出','洗牌','加格'][i],0,39,13,navy,800);
+    });
+  }
+  if(!daily)group(195,foot-16*k,k,0,()=>{
+    const lit=S.charge===2;
+    if(lit){dot(0,0,41+Math.sin(now/170)*2,'#ffb6236b');star(37,-22,8,'#fff4b1',navy,1.4,4);star(-37,15,6,'#fdfcff',navy,1.4,4);}
+    dot(0,4,35,'#d78138',navy,2.7);dot(0,0,35,lit?'#ffde55':'#fff9e1',navy,2.7);
+    for(const [a,c] of ['#ff6a57','#f9bb25','#51cfa3','#4aabfa','#a988f7'].entries()){
+      ctx.beginPath();ctx.arc(0,2,28,Math.PI*(1+a*.2),Math.PI*(1.2+a*.2));ctx.lineWidth=5;ctx.strokeStyle=c;ctx.stroke();
+    }
+    paw(0,1,1.27,lit?'#a955cd':'#7485a5',-.1);
+    for(const i of [0,1]) box(-17+i*18,18,16,6,3,S.charge>i?'#10c891':'#e6e1d1',navy,1);
+    label(S.aim?'取消抓取':lit?'彩虹爪！':'彩虹爪',0,46,14,lit?'#9d3f80':navy,900);
+  });
+}
+function drawHand(now){
+  if(!S.tutorial || S.over || S.matches || S.aim)return;
+  const c=freeCars().find(c=>c.color===S.order);if(!c)return;
+  const p=homeOf(c);
+  group(p.x+15,p.y+22+Math.sin(now/185)*3,.75,-.3,()=>{
+    path([[-5,0],[-5,-14],[-5,-23,4,-23,4,-14],[4,-3],[18,-3,20,5],[18,17],[14,21],[0,21],[-11,9],[-17,1,-12,-2,-5,4],[]],milk,navy,2.7);
+    line([[4,-3],[4,4]],navy,1.5);line([[10,-2],[10,4]],navy,1.5);
+  });
+}
+
+
+// 第一站设计了三辆可直接开走的橘子车，让玩家一上手就能选择如何使用技能。
+function firstHarbor(){
+  const cells=[[0,0,0],[1,1,0],[2,3,0],[3,2,1],[4,3,3],[5,2,3],[7,0,1],
+    [8,1,3],[10,4,0],[12,2,2],[13,4,3],[14,1,1],[15,3,2],[17,0,2],[18,4,2]];
+  return {cfg:{cols:4,rows:5,cars:15,colors:5,boss:false},
+    cars:cells.map(([k,color,dir])=>({x:k%4,y:Math.floor(k/4),len:1,cells:[k],color,dir}))};
+}
+function rushBoard(wave){
+  const cfg={cols:5,rows:6,cars:wave===1?18:24,colors:Math.min(6,3+wave),
+    boss:false,chunk:wave<3?6:9,longP:0,outward:Math.max(.4,.87-wave*.08)};
+  return genLevel(0,cfg,4969+wave*2129);
+}
+let race=null, bestScore=Number(store.get('rushBest',0))||0, home=true;
+function chooseOrder(){
+  if(S.mode==='daily')return null;
+  if(S.tutorial&&S.matches===0&&!S.reshuffled)return 0;
+  // 优先选择近期能接齐的订单，同分用关号轮换。
+  const counts=Array(7).fill(0),free=freeCars();
+  for(const c of [...S.slots,...S.buffer,...free])counts[c.color]++;
+  const choices=counts.map((n,i)=>({i,n})).filter(o=>o.n);
+  const mx=Math.max(...counts);
+  const near=choices.filter(c=>c.n>=Math.min(3,mx));
+  return near.length?near[(S.level+S.matches)%near.length].i:null;
+}
+function finishTrio(trio,order,grab=false){
+  const now=performance.now(),color=trio[0].color;
+  const hit=color===S.order && S.mode!=='daily';
+  S.combo=S.lastClear && now-S.lastClear<3000 ? S.combo+1:1;
+  S.lastClear=now;S.matches++;
+  if(grab){S.charge=0;S.aim=false;S.grabs++;trial.mark('rainbow',String(color));}
+  else if(S.mode!=='daily')S.charge=Math.min(2,S.charge+(hit?2:1));
+  if(hit){S.orders++;trial.mark('order_hit',String(color));}
+  for(const [i,c] of trio.entries()){
+    const p=slotCenter(grab?Math.floor(S.cap/2)+i-1:order.indexOf(c),S.cap);
+    c.dieX=p.x;c.dieY=p.y;c.state='die';
+    if(grab){
+      c.path=[];c.bump=null;
+      S.rays.push({x:c.x,y:c.y,tx:p.x,ty:p.y,start:now});
+    }else if(c.path.length)c.path=[c.path[0],p];
+  }
+  S.history=S.history.filter(c=>c.state==='slot');
+  callBus(trio,grab?230:310,S.combo);
+  const bus=S.buses.at(-1);
+  if(S.mode==='rush'){
+    const r=race;
+    r.combo=r.chain>0?Math.min(5,r.combo+1):1;r.chain=3500;
+    r.peak=Math.max(r.peak,r.combo);
+    r.count++;if(hit)r.hits++;
+    const gain=(100+(hit?50:0))*r.combo;
+    r.score+=gain;bus.combo=r.combo;bus.caption=(hit?'按单 ':'')+'+'+gain+' 分';
+    trial.mark('rush_match',String(gain));
+  } else {
+    if(hit){meta.coins+=5;save();}
+    bus.caption=hit?'接单成功  +5 金币':grab?'彩虹爪！':S.combo>1?'连击 ×'+S.combo:'出发啦！';
+    onBusClear(bus,bus.cx,L.trayY-79);
+  }
+  S.order=chooseOrder();
+  if(S.charge===2 && S.tutorial && S.matches===1)beep(1050,.18,'triangle',.07,.24);
+}
+function togglePaw(){
+  if(S.over||S.mode==='daily')return;
+  trial.touch();press=null;
+  if(S.charge<2){toast('普通三消充 1 格，按单三消充 2 格');return;}
+  S.aim=!S.aim;
+  if(S.aim)beep(820,.12,'triangle');
+}
+function grabColor(c){
+  if(!S.aim||S.charge<2||S.over||!c)return;
+  const pool=[...S.slots,...S.buffer,...S.cars.filter(a=>a.state==='grid')].filter(a=>a.color===c.color);
+  if(!pool.includes(c)||pool.length<3)return;
+  const trio=[c,...pool.filter(a=>a!==c).slice(0,2)];
+  for(const a of trio)if(a.state==='grid')a.cells.forEach(k=>S.grid[k]=null);
+  S.slots=S.slots.filter(a=>!trio.includes(a));
+  S.buffer=S.buffer.filter(a=>!trio.includes(a));
+  finishTrio(trio,[],true);checkEnd();
+}
+function drawRays(now){
+  S.rays=S.rays.filter(r=>now-r.start<580);
+  for(const r of S.rays){
+    const t=(now-r.start)/580;
+    ctx.save();ctx.globalAlpha=1-t;
+    for(let i=0;i<5;i++){
+      const bend=(r.x+r.tx)*.5+(i-2)*5+28;
+      line([[r.x,r.y],[bend,r.y-50,r.tx,r.ty]],['#ff6e7b','#ffd13c','#7ce6a3','#50c7ef','#b28dff'][i],4);
+    }
+    star(r.x,r.y,20*(1-t),milk,amber,2,4);ctx.restore();
+  }
+}
+function beginRush(){
+  race={left:60000,score:0,combo:0,peak:0,chain:0,wave:1,count:0,hits:0,stamp:null,done:false};
+  newGame(1,'rush');race.stamp=performance.now();
+}
+function tickRush(){
+  const r=race;
+  if(!r||r.done||r.stamp===null)return;
+  const now=performance.now(),d=Math.max(0,now-r.stamp);r.stamp=now;
+  r.left=Math.max(0,r.left-d);r.chain=Math.max(0,r.chain-d);
+  if(!r.chain)r.combo=0;
+}
+function stopClock(){tickRush();if(race)race.stamp=null;}
+function resumeClock(){if(race&&!race.done&&!document.hidden&&mask.hidden&&!S.over&&!home)race.stamp=performance.now();}
+document.addEventListener('visibilitychange',()=>{press=null;if(document.hidden)stopClock();else resumeClock();});
+window.addEventListener('pagehide',stopClock);
+window.addEventListener('pageshow',resumeClock);
+function finishRush(){
+  const r=race;if(!r||r.done)return;
+  r.done=true;r.left=0;r.stamp=null;S.over=true;press=null;
+  const record=r.score>bestScore;
+  bestScore=Math.max(bestScore,r.score);store.set('rushBest',bestScore);
+  trial.finishRush(r.score);sfx.win();
+  openDialog(`<div class="eyebrow">60 秒冲刺 · 第 ${r.wave} 波</div>
+    <h2>${record?'刷新纪录！':'时间到啦！'}</h2>
+    <div class="score">${r.score} <small>分</small></div>
+    <p>送走 ${r.count*3} 辆车 · 完成 ${r.hits} 单 · 最高 ${r.peak} 连击</p>
+    <div class="hint ok">本机纪录　${bestScore} 分</div>
+    <button class="btn primary" id="again">再冲一次</button>
+    <button class="btn ghost" id="backPort">返回海港</button>`);
+  $('#again').onclick=()=>{closeDialog();beginRush();};
+  $('#backPort').onclick=showHome;
+}
+function advanceRush(win){
+  const r=race;
+  stopClock();trial.setModal(true);
+  if(!win){
+    r.left=Math.max(0,r.left-5000);r.chain=0;r.combo=0;
+    trial.mark('rush_overflow');sfx.lose();
+  }else{
+    r.score+=300;trial.mark('rush_wave',String(r.wave));sfx.win();
+  }
+  if(!r.left){finishRush();return;}
+  const board=S;
+  setTimeout(()=>{
+    if(r!==race||S!==board||home||r.done)return;
+    r.wave++;
+    const {used,charge}=S;
+    prepareBoard(r.wave,'rush');S.used=used;S.charge=charge;
+    trial.setModal(false);resumeClock();installControls();
+  },win?1050:850);
+}
+function rushIntro(){
+  openDialog(`<div class="eyebrow">海岛计时赛</div><h2>60 秒冲刺</h2>
+  <div class="score">${bestScore} <small>分</small></div><p>本机最高分</p>
+  <div class="guide"><b>三消得 100 分</b>，按金框订单再加 50 分。3.5 秒内接着消，最高 5 倍连击。<br><br>清空一波加 300 分。槽满扣 5 秒，直接换下一波。每种道具全程免费一次。</div>
+  <button class="btn primary" id="startRush">开始计时</button><button class="btn ghost" id="noRush">返回</button>`);
+  $('#startRush').onclick=()=>{closeDialog();beginRush();};
+  $('#noRush').onclick=showHome;
+}
+function rules(back){
+  openDialog(`<div class="eyebrow">新手指南</div><h2>把小猫送回家</h2>
+  <div class="guide"><b>01　看箭头出车</b><br>轻点小车，前方没有车就能开走。长按可看路线。凑齐 3 辆同色车就能发车，7 格全满就会被堵住。<br><br>
+  <b>02　按单三消</b><br>金框标出下一单。先消指定颜色，彩虹爪充两格，闯关还加 5 金币。消其他颜色充一格，订单随每次三消刷新。<br><br>
+  <b>03　用彩虹爪解围</b><br>充满后点爪印，再点任意一辆车。它会抓齐三辆同色车，无视遮挡，不消耗道具、不降星。技能本身不充能。<br><br>
+  每日挑战沿用经典规则，不使用订单和彩虹爪。</div>
+  <button class="btn primary" id="gotIt">知道了</button>`);
+  $('#gotIt').onclick=back;
+}
+function pauseGame(){
+  if(S.over||home)return;
+  press=null;
+  openDialog(`<div class="eyebrow">${S.mode==='rush'?'限时冲刺':S.mode==='daily'?'每日挑战':'海岛快线'}</div><h2>靠站休息</h2>
+    <p>${S.mode==='rush'?'剩余 '+Math.ceil(race.left/1000)+' 秒 · '+race.score+' 分':'还要送走 '+remaining()+' 辆车'}<br>重开或返回海港会结束本局</p>
+    <button class="btn primary" id="resume">继续游戏</button><button class="btn ghost" id="how">玩法说明</button>
+    <button class="btn ghost" id="reset">重新开始</button><button class="btn ghost" id="leave">返回海港</button>`);
+  $('#resume').onclick=closeDialog;$('#how').onclick=()=>rules(pauseGame);
+  $('#reset').onclick=()=>{if(S.mode==='rush'){trial.leave('restart');closeDialog();beginRush();}else restartCurrent();};
+  $('#leave').onclick=()=>{if(S.mode==='level')breakStreak();showHome();};
+}
+function showHome(){
+  trial.leave('home');race=null;press=null;home=true;
+  clearTimeout(toastTimer);$('#toast').classList.remove('show');
+  closeDialog();ensureDaily();applyTheme();lastHome=-100;installControls();
+}
+
+
 function cellCenter(k){ const c = S.cfg.cols; return {x: L.bx + (k%c + .5)*L.cell, y: L.by + (((k/c)|0) + .5)*L.cell}; }
 function homeOf(c){
   let x=0, y=0; c.cells.forEach(k => { const p = cellCenter(k); x+=p.x; y+=p.y; });
   return {x: x/c.cells.length, y: y/c.cells.length};
 }
 function slotCenter(i, cap){
-  const gap = 4, total = cap*L.slotSize + (cap-1)*gap;
+  const gap=cap===8?1:4, total=cap*L.slotSize+(cap-1)*gap;
   return {x: (W-total)/2 + i*(L.slotSize+gap) + L.slotSize/2, y: L.trayY + L.trayH/2};
 }
 function bufCenter(i){
@@ -518,20 +1581,12 @@ function targetOf(c){
 }
 function dimsOf(c){
   if(c.state==='grid' || c.path.length) return {l: c.len*L.cell - L.cell*0.14, w: L.cell*0.72, a: DIRS[c.dir].a};
-  const s = (c.state==='buffer' ? L.bufH : L.slotSize) * 0.86;
-  return {l:s, w:s, a:0};
+  const s = (c.state==="buffer" ? L.bufH : L.slotSize) * 0.90;
+  return {l:s, w:s*.84, a:0};
 }
 
 // ---------- 规则 ----------
-function blockerOf(c){
-  const {cols, rows} = S.cfg, d = DIRS[c.dir];
-  let x=c.fx+d.dx, y=c.fy+d.dy, steps=0;
-  while(x>=0 && y>=0 && x<cols && y<rows){
-    const o = S.grid[y*cols+x]; if(o && o!==c) return {car:o, steps};
-    x+=d.dx; y+=d.dy; steps++;
-  }
-  return {car:null, steps};
-}
+function blockerOf(c){ return BoardRules.ray(S.cfg,c,k=>S.grid[k]); }
 function freeCars(){ return S.cars.filter(c => c.state==='grid' && !blockerOf(c).car); }
 
 function tapGridCar(c){
@@ -562,22 +1617,10 @@ function tapBufferCar(c){
 }
 function insertSlot(c){
   c.state = 'slot';
-  let idx = -1;
-  for(let i=S.slots.length-1;i>=0;i--) if(S.slots[i].color===c.color){ idx=i; break; }
-  if(idx>=0) S.slots.splice(idx+1, 0, c); else S.slots.push(c);
-  const same = S.slots.filter(s => s.color===c.color);
-  if(same.length >= 3){
-    const trio = same.slice(0,3);
-    const now = performance.now();
-    S.combo = (now - S.lastClear < 3000) ? S.combo + 1 : 1;
-    S.lastClear = now;
-    trio.forEach(s => { const p = slotCenter(S.slots.indexOf(s), S.cap); s.dieX = p.x; s.dieY = p.y; });
-    S.slots = S.slots.filter(s => !trio.includes(s));
-    trio.forEach(s => { s.state = 'die'; if(s.path.length) s.path = [s.path[0], {x:s.dieX, y:s.dieY}]; });
-    S.history = S.history.filter(h => h.state==='slot');
-    callBus(trio, c.path.length ? 380 : 120, S.combo);
-  }
-  updateSub();
+  const {ordered,trio,slots} = BoardRules.place(S.slots,c);
+  S.slots = slots;
+  if(trio.length)finishTrio(trio,ordered);
+
   checkEnd();
 }
 
@@ -588,18 +1631,25 @@ function callBus(trio, delay, combo){
   trio.forEach(s => s.bus = bus);
   S.buses.push(bus);
 }
-function busDims(){ return {w: L.slotSize*3.4, h: L.slotSize*1.0, y: L.trayY - L.slotSize*0.5 - 8}; }
-
-function remaining(){ return S.cars.filter(c => c.state==='grid' || c.state==='slot' || c.state==='buffer').length; }
-function updateSub(){
-  if(S.mode === 'daily'){ if(S.level === 2) $('#sub').textContent = `⚠️ 难度断崖 · 剩余 ${remaining()} 辆车`; return; }
-  if(S.level > 3 && !S.cfg.boss) $('#sub').textContent = `剩余 ${remaining()} 辆车`;
-  else if(S.cfg.boss) $('#sub').textContent = `👑 Boss 关 · 剩余 ${remaining()} 辆车`;
+function busDims(){
+  return {w:L.slotSize*3.4,h:L.slotSize,y:L.trayY-L.slotSize*.5-8};
 }
+
+function remaining(){ return BoardRules.remaining(S); }
 function checkEnd(){
   if(S.over) return;
-  if(remaining()===0){ S.over = true; setTimeout(showWin, 1400); }
-  else if(S.slots.length >= S.cap){ S.over = true; setTimeout(showLose, 500); }
+  const result = BoardRules.result(S);
+  if(result==='playing') return;
+  const board=S, win=result==='won';
+  board.over=true;board.aim=false;
+  if(board.mode==='rush'){advanceRush(win);return;}
+  if(win) trial.win(board.mode==='level' ? levelStars() : null);
+  else trial.fail(remaining());
+  // 立即落盘，等巴士动画结束再显示。已离开或切关时，旧回调不能结算新棋盘。
+  setTimeout(()=>{
+    if(S!==board || !board.over || !mask.hidden) return;
+    if(win) showWin(); else showLose();
+  },win ? 1400 : 500);
 }
 
 // ---------- 道具 ----------
@@ -615,7 +1665,8 @@ const PROPS = {
   shuffle:{name:'洗牌',   icon:'🔀', desc:'打乱停车场里所有车的颜色', give:2, price:40,
            can(){ return S.cars.some(c => c.state==='grid'); }, why:'停车场已经空了',
            run(){ const g = S.cars.filter(c => c.state==='grid'); const cs = shuffle(g.map(c => c.color), Math.random);
-                  g.forEach((c,i) => { c.color = cs[i]; c.appear = performance.now() + i*12; c.scale = 0; }); }},
+                  g.forEach((c,i) => { c.color = cs[i]; c.appear = performance.now() + i*12; c.scale = 0; });
+                  S.reshuffled=true; S.order=chooseOrder(); }},
   extra:  {name:'加一格', icon:'➕', desc:'本关槽位从 7 格变成 8 格', give:1, price:60,
            can(){ return S.cap===7; }, why:'本关已经加过一格了',
            run(){ S.cap = 8; }},
@@ -626,66 +1677,77 @@ function popToBuffer(n){
   moved.forEach(c => { c.state='buffer'; c.path=[]; S.buffer.push(c); });
   S.history = S.history.filter(h => h.state==='slot');
 }
-function applyProp(key){ S.assisted = true; PROPS[key].run(); refreshProps(); updateSub(); }
+function applyProp(key){ S.assisted=true; PROPS[key].run(); trial.mark('prop',key); }
 function useProp(key){
   if(!S || S.over || !mask.hidden) return;
+  trial.touch();
   const p = PROPS[key];
+  if(S.mode==='rush'){
+    if(S.used[key])return toast('本次冲刺已经用过了');
+    if(!p.can())return toast(p.why);
+    S.used[key]=true;applyProp(key);return;
+  }
   if(S.mode === 'daily'){
     // 每日挑战：为了排行公平，不用库存，每种道具每局限 1 次，通过广告或分享获得
     if(S.used[key]){ toast(`本局「${p.name}」已用过`); return; }
     if(!p.can()){ toast(p.why); return; }
     openDialog(`<div class="big">${p.icon}</div><h2>${p.name}</h2><p>${p.desc}<br>今日挑战中每种道具每局限用 1 次</p>
-      <button class="btn ad" id="pAd">📺 看广告使用</button>
-      <button class="btn primary" id="pShare">📤 分享求助使用</button>
+      <button class="btn ad" id="pAd">模拟视频使用</button>
+      <button class="btn primary" id="pShare">模拟分享求助使用</button>
       <button class="btn ghost" id="pNo">算了</button>`);
     const use = () => { S.used[key] = true; applyProp(key); };
-    $('#pAd').onclick = () => showRewardAd(`使用「${p.name}」`, use);
+    offerReward($('#pAd'),'daily_prop',`使用「${p.name}」`, use);
     $('#pShare').onclick = () => shareHelp(`我在喵了个车今日挑战卡住了，帮我点一下送个「${p.name}」！`, use);
     $('#pNo').onclick = closeDialog;
     return;
   }
-  if(S.level < PROP_UNLOCK_LEVEL){ toast(`第 ${PROP_UNLOCK_LEVEL} 关解锁道具`); return; }
   if(!p.can()){ toast(p.why); return; }
   if(key === 'undo' && S.freeUndo > 0){ S.freeUndo--; applyProp(key); toast(`🫐 蓝莓的后悔药：免费撤回（本关还剩 ${S.freeUndo} 次）`); return; }
   if(meta.inv[key] > 0){ meta.inv[key]--; save(); applyProp(key); return; }
   openDialog(`<div class="big">${p.icon}</div><h2>${p.name}</h2><p>${p.desc}</p>
-    <button class="btn ad" id="pAd">📺 看广告得 ${p.give} 个</button>
-    <button class="btn primary" id="pShare">📤 求助好友得 1 个</button>
+    <button class="btn ad" id="pAd">模拟视频得 ${p.give} 个</button>
+    <button class="btn primary" id="pShare">模拟求助好友得 1 个</button>
     <button class="btn primary" id="pBuy" ${meta.coins < p.price ? 'disabled' : ''}>${COIN} ${p.price} 买 1 个</button>
     <button class="btn ghost" id="pNo">算了</button>`);
-  $('#pAd').onclick = () => showRewardAd(`获得 ${p.give} 个「${p.name}」`, () => {
+  offerReward($('#pAd'),'prop',`获得 ${p.give} 个「${p.name}」`, () => {
     meta.inv[key] += p.give - 1; save(); applyProp(key); toast(`已使用 1 个，剩余 ${meta.inv[key]} 个`);
   });
   $('#pShare').onclick = () => shareHelp(`我在喵了个车第 ${S.level} 关卡住了，帮我点一下送个「${p.name}」！`, () => applyProp(key));
-  $('#pBuy').onclick = () => { meta.coins -= p.price; save(); closeDialog(); applyProp(key); refreshStats(); };
+  $('#pBuy').onclick = () => { meta.coins -= p.price; save(); closeDialog(); applyProp(key);  };
   $('#pNo').onclick = closeDialog;
 }
-function refreshProps(){
-  const daily = S && S.mode === 'daily';
-  const locked = !S || (!daily && S.level < PROP_UNLOCK_LEVEL);
-  document.querySelectorAll('.prop').forEach(b => {
-    const key = b.dataset.prop, badge = b.querySelector('.badge');
-    b.classList.toggle('locked', locked || (daily && !!S.used[key]));
-    if(locked){ badge.textContent = '🔒'; badge.className = 'badge count'; return; }
-    if(daily){ badge.textContent = S.used[key] ? '已用' : '1次'; badge.className = 'badge' + (S.used[key] ? ' count' : ''); return; }
-    const n = meta.inv[key] + (key === 'undo' ? S.freeUndo : 0);
-    badge.textContent = n > 0 ? n : '+';
-    badge.className = 'badge' + (n > 0 ? ' count' : '');
-  });
-}
-
 // ---------- 广告 / 分享（原型中为模拟） ----------
-function showRewardAd(rewardText, onReward, onCancel=closeDialog){
-  let left = 3;
-  openDialog(`
-    <div class="adbox"><div>📺 激励视频广告（模拟）</div><b id="adCount">${left}</b><div style="font-size:12px;opacity:.7">正式版接入 wx.createRewardedVideoAd</div></div>
-    <p>看完可${rewardText}</p>
-    <button class="btn ghost" id="adSkip">放弃奖励</button>`);
-  const timer = setInterval(() => {
-    left--; const el = $('#adCount'); if(el) el.textContent = left;
-    if(left<=0){ clearInterval(timer); meta.adViews++; refreshStats(); closeDialog(); onReward(); }
-  }, 1000);
-  $('#adSkip').onclick = () => { clearInterval(timer); onCancel(); };
+// 入口每次实际呈现记一次，包括取消后重新呈现。奖励在原局入账，之后才允许换关。
+function offerReward(button, placement, rewardText, onReward, onCancel=closeDialog, afterReward){
+  trial.mark('ad_offer',placement);
+  button.onclick = () => {
+    trial.mark('ad_start',placement);
+    const board = S;
+    let left = 3;
+    openDialog(`
+      <div class="adbox"><div>📺 激励视频广告（模拟）</div><b id="adCount">${left}</b><div style="font-size:12px;opacity:.8">内测模拟 · 不产生真实收益</div></div>
+      <p>看完可${rewardText}</p>
+      <button class="btn ghost" id="adSkip">放弃奖励</button>`);
+    const counter = $('#adCount');
+    const timer = setInterval(() => {
+      if(S!==board || !counter.isConnected){ clearInterval(timer); return; }
+      if(document.hidden) return;
+      counter.textContent = --left;
+      if(left>0) return;
+      clearInterval(timer);
+      trial.mark('ad_complete',placement);
+      meta.adViews++;
+      closeDialog();
+      onReward();
+      trial.mark('ad_grant',placement);
+      if(afterReward) afterReward();
+    },1000);
+    $('#adSkip').onclick = () => {
+      clearInterval(timer);
+      trial.mark('ad_cancel',placement);
+      onCancel();
+    };
+  };
 }
 const FRIENDS = ['小橘','阿布','奶茶','团子','芝麻','可乐','布丁','年糕'];
 function shareHelp(title, onDone, onCancel=closeDialog){
@@ -695,49 +1757,61 @@ function shareHelp(title, onDone, onCancel=closeDialog){
     <button class="btn ad" id="shGo">分享到群聊（模拟）</button>
     <button class="btn ghost" id="shNo">取消</button>`);
   $('#shGo').onclick = () => {
+    const board=S;
+    trial.mark('share_start');
     openDialog(`<div class="big">⏳</div><h2>等待好友助力…</h2><p>（模拟：好友点开卡片即助力成功）</p>`);
     setTimeout(() => {
-      meta.shares++; refreshStats(); closeDialog();
+      if(S!==board || mask.hidden) return;
+      trial.mark('share_done');
+      meta.shares++;  closeDialog();
       toast(`好友「${FRIENDS[Math.floor(Math.random()*FRIENDS.length)]}」帮你助力成功！`);
       onDone();
     }, 1500);
   };
-  $('#shNo').onclick = onCancel;
+  $('#shNo').onclick = () => { trial.mark('share_cancel'); onCancel(); };
 }
 function showInterstitial(next){
-  meta.interstitials++; refreshStats();
+  trial.mark('inter_show');
+  meta.interstitials++;
   openDialog(`<div class="adbox"><div>插屏广告（模拟）</div><div style="font-size:12px;opacity:.7">正式版接入 wx.createInterstitialAd</div></div>
     <button class="btn ghost" id="isClose">关闭</button>`);
-  $('#isClose').onclick = () => { closeDialog(); next(); };
+  $('#isClose').onclick = () => { trial.mark('inter_close'); closeDialog(); next(); };
 }
-function refreshStats(){
-  $('#stats').textContent = `原型统计 · 激励视频 ${meta.adViews} 次 · 插屏 ${meta.interstitials} 次 · 分享 ${meta.shares} 次`;
-  $('#coins').textContent = meta.coins;
-  $('#btnSound').textContent = meta.sound ? '🔊' : '🔇';
+function openDialog(html){
+  stopClock();
+  $('#pad').hidden=true;
+  trial.setModal(true);
+  dialog.classList.remove('trial-panel');
+  dialog.innerHTML = html; dialog.scrollTop=0; mask.hidden = false; press = null;
 }
-
-// ---------- 弹窗 ----------
-function openDialog(html){ dialog.innerHTML = html; mask.hidden = false; press = null; }
-function closeDialog(){ mask.hidden = true; dialog.innerHTML = ''; }
+function closeDialog(){
+  mask.hidden=true;dialog.innerHTML='';$('#pad').hidden=false;
+  trial.setModal(false);resumeClock();
+}
 function showWin(){
   sfx.win();
   if(S.mode === 'daily') return S.level === 1 ? showDailyWarmupWin() : showDailyWin();
   showLevelWin();
 }
-function showWinAgain(){ closeDialog(); goNext(); }
-function goNext(){
+function afterLevel(next){
   closeDialog();
   const lv = meta.level;
-  if(lv > 3 && lv % 2 === 0) showInterstitial(() => newGame(lv)); else newGame(lv);
+  if(lv > 3 && lv % 2 === 0) showInterstitial(next);
+  else next();
+}
+function goNext(){ afterLevel(() => newGame(meta.level)); }
+function breakStreak(){
+  const played = S.over || S.cars.some(c => c.state !== 'grid');
+  if(played && meta.winStreak > 0){ toast(`🔥${meta.winStreak} 连胜已中断`); meta.winStreak = 0; save(); }
 }
 function restartCurrent(){
+  trial.leave('restart');
   closeDialog();
   if(S.mode === 'daily'){
     if(S.level === 2){ meta.daily.attempts++; save(); }
     newGame(S.level, 'daily');
   } else {
-    const played = S.over || S.cars.some(c => c.state !== 'grid');
-    if(played && meta.winStreak > 0){ toast(`🔥${meta.winStreak} 连胜已中断`); meta.winStreak = 0; save(); }
+    breakStreak();
     newGame(S.level);
   }
 }
@@ -751,26 +1825,35 @@ function showLose(){
   const COST = 60;
   // 阶梯复活：看广告 → 分享求助 → （闯关模式）金币
   let btn = '';
-  const matcha = S.mode === 'level' && S.matchaAvail ? '<button class="btn ad" id="matcha">🍵 抹茶的佛系复活（免费）</button>' : '';
-  if(S.revives === 0) btn = '<button class="btn ad" id="revive">📺 看广告复活（移出 3 辆车）</button>';
-  else if(S.revives === 1) btn = '<button class="btn primary" id="revive">📤 分享求助复活</button>';
+  const room = BUFFER_CAP-S.buffer.length;
+  const matcha = room>0 && !daily && S.matchaAvail ? '<button class="btn ad" id="matcha">🍵 抹茶的佛系复活（免费）</button>' : '';
+  if(room<=0) btn = '<div class="hint">临时区已满，无法再移出车辆复活。</div>';
+  else if(S.revives === 0) btn = `<button class="btn ad" id="revive">模拟视频复活（移出 ${Math.min(room,3)} 辆车）</button>`;
+  else if(S.revives === 1) btn = '<button class="btn primary" id="revive">模拟分享求助复活</button>';
   else if(S.revives === 2 && !daily) btn = `<button class="btn primary" id="revive" ${meta.coins < COST ? 'disabled' : ''}>${COIN} ${COST} 金币复活</button>`;
-  openDialog(`<div class="big">😿</div><h2>${title}</h2><p>${tip}${!daily && meta.winStreak >= 2 ? `<br><b style="color:#EF4F4F">重新开始将中断 🔥${meta.winStreak} 连胜！</b>` : ''}</p>${matcha}${btn}
+  openDialog(`<div class="big">😿</div><h2>${title}</h2><p>${tip}${!daily && meta.winStreak >= 2 ? `<br><b style="color:#EF4F4F">重开或返回首页将中断 🔥${meta.winStreak} 连胜！</b>` : ''}</p>${matcha}${btn}
     <button class="btn ghost" id="retry">${daily && S.level === 2 ? '再挑战一次' : '重新开始'}</button>
-    ${daily ? '<button class="btn ghost" id="home">返回首页</button>' : ''}`);
-  const doRevive = () => { S.revives++; S.over = false; closeDialog(); popToBuffer(3); };
+    <button class="btn ghost" id="home">返回首页</button>`);
+  const doRevive = way => {
+    if(way==='matcha'){ S.matchaAvail=false; S.matchaUsed=true; }
+    else S.revives++;
+    S.over=false;
+    popToBuffer(3);
+    trial.revive(way);
+    closeDialog();
+  };
   const mt = $('#matcha');
-  if(mt) mt.onclick = () => { S.matchaAvail = false; S.matchaUsed = true; S.over = false; closeDialog(); popToBuffer(3); toast('🍵 抹茶：慢慢来，不着急～'); };
+  if(mt) mt.onclick = () => { doRevive('matcha'); toast('🍵 抹茶：慢慢来，不着急～'); };
   const rv = $('#revive');
   if(rv){
-    if(S.revives === 0) rv.onclick = () => showRewardAd('复活一次', doRevive, showLose);
+    if(S.revives === 0) offerReward(rv,'revive','复活一次', () => doRevive('ad'), showLose);
     else if(S.revives === 1) rv.onclick = () => shareHelp(
       daily ? `我在喵了个车今日挑战第 2 关只差 ${left} 辆车，快来帮我！` : `我在喵了个车第 ${S.level} 关只差 ${left} 辆车，快来帮我！`,
-      doRevive, showLose);
-    else rv.onclick = () => { meta.coins -= COST; save(); refreshStats(); doRevive(); };
+      () => doRevive('share'), showLose);
+    else rv.onclick = () => { meta.coins -= COST; save();  doRevive('coins'); };
   }
   $('#retry').onclick = restartCurrent;
-  const hm = $('#home'); if(hm) hm.onclick = showHome;
+  $('#home').onclick = () => { if(!daily) breakStreak(); showHome(); };
 }
 
 // ---------- 每日挑战 ----------
@@ -795,7 +1878,7 @@ function showDailyWarmupWin(){
   const d = ensureDaily(), first = !d.rewarded1;
   if(first){ d.rewarded1 = true; meta.coins += 20; }
   if(!d.cleared){ d.stage = 2; }
-  save(); refreshStats();
+  save();
   openDialog(`<div class="big">🔥</div><h2>热身完成！</h2>
     <p>${first ? `获得 ${COIN} 20<br>` : ''}第 2 关是今天真正的挑战<br>全国通关率仅 ${mockPassRate()}%（示例）</p>
     <button class="btn primary" id="go2">进入第 2 关</button>
@@ -811,7 +1894,7 @@ function showDailyWin(){
     const s = meta.streak;
     meta.streak = {last: today(), count: s.last === yesterdayOf(today()) ? s.count + 1 : (s.last === today() ? s.count : 1)};
   }
-  save(); refreshStats();
+  save();
   renderDailyWin(first);
 }
 function renderDailyWin(first){
@@ -848,28 +1931,67 @@ function showRanking(back=closeDialog){
 }
 
 // ---------- 首页 ----------
-function showHome(){
-  const d = ensureDaily(), st = streakAlive(), th = currentTheme();
-  const status = d.cleared ? '✅ 今日已通关，可再玩' : (d.stage === 2 ? `已到第 2 关 · 挑战 ${d.attempts} 次` : '每天一套新关卡，全国同题');
-  const canBuild = townNext() && meta.stars >= townNext().cost;
-  const skinCount = meta.skins.on.filter(i => skinOwned(i)).length;
-  openDialog(`<div class="logo">🐱🚗</div><h2>喵了个车</h2>
-    <p class="mini" style="margin:2px 0 10px!important">今日主题：${th.icon} ${th.name}（每天 0 点更换）</p>
-    <button class="btn primary homebtn" id="hLevel">🚗 闯关模式<small>第 ${meta.level} 关${meta.winStreak >= 2 ? ` · 🔥${meta.winStreak} 连胜中` : ''}</small></button>
-    <button class="btn ad homebtn" id="hDaily">📅 今日挑战<small>${status}${st ? ` · 🔥连续 ${st} 天` : ''}</small></button>
-    <div class="homegrid">
-      <button class="btn ghost" id="hTown">🏘️ 猫咪小镇<small>⭐ ${meta.stars}</small>${canBuild ? '<em class="dot"></em>' : ''}</button>
-      <button class="btn ghost" id="hWard">🎨 装扮<small>${skinCount ? `已穿 ${skinCount} 件` : '还没有皮肤'}</small></button>
-      <button class="btn ghost" id="hRank">🏆 省份排行</button>
-      <button class="btn ghost" id="hDex">📖 图鉴</button>
+// 本机内测报表。页面与导出共用同一份快照，示例排行不进入统计。
+function downloadCSV(name,body){
+  const url=URL.createObjectURL(new Blob([body],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.download=name; link.href=url;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function showTrial(){
+  const data=trial.read(), x=Trial.summarize(data), t=x.total;
+  const {pct,rate}=Trial;
+  const duration=ms=>{
+    const seconds=Math.floor(ms/1000);
+    return Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒';
+  };
+  const levelRows=x.levels.map(b=>`<tr><td>${Trial.formats[b.mode]} ${b.level}</td>
+    <td>${b.starts}</td><td>${b.won}</td><td>${b.lost}</td><td>${b.full}</td>
+    <td>${pct(rate(b.won,b.starts))}</td></tr>`).join('');
+  const adRows=Object.entries(x.ads).map(([p,a])=>`<tr><td>${Trial.placements[p]}</td>
+    <td>${a.offer}</td><td>${a.start}</td><td>${a.complete}</td><td>${a.cancel}</td>
+    <td>${pct(rate(a.complete,a.offer))}</td></tr>`).join('');
+  const status=data.erasedElsewhere ? '其他页面已清除统计，请刷新后再玩。' :
+    data.unavailable ? '本机存储受限，部分记录仅在此页保留。请在关闭前导出。' :
+    data.damaged ? '已跳过损坏的记录，本次统计可能不完整。' : '';
+  const group=(n,label)=>`<div><strong>${n}</strong><small>${label}</small></div>`;
+  const badge=(n,text)=>`<div class="${text==='已回访'?'returned':''}">D${n}<b>${text}</b></div>`;
+  openDialog(`
+    <div class="trial-head"><h2>内测记录</h2><button id="trialBack" aria-label="返回首页">×</button></div>
+    <div class="trial-body">
+      ${status ? `<div class="t-alert" role="alert">${status}</div>` : ''}
+      <div class="t-over">
+        <div class="t-line"><div><small>解谜通过率</small><br><b>${pct(rate(t.won,t.starts))}</b></div>
+          <div>游玩 <strong>${duration(t.ms+x.rush.ms)}</strong></div></div>
+        <div class="t-meter">${[t.won,t.lost,t.left].map(n=>`<i style="width:${100*n/(t.starts||1)}%"></i>`).join('')}</div>
+        <div class="t-kpis">${group(t.starts,'开局')}${group(t.won,'通关')}${group(t.lost,'终败')}${group(t.left,'中断')}${group(t.revives,'复活')}</div>
+      </div>
+      <div class="t-note">完成 ${x.orders} 单 · 彩虹爪 ${x.grabs} 次<br>冲刺 ${x.rush.starts} 局 · 最高 ${x.rush.best} 分，单独计分。</div>
+      <div class="t-line"><h3>关卡表现</h3><small>通关局数 ÷ 开局数</small></div>
+      ${levelRows ? `<table><thead><tr><th>关卡</th><th>开局</th><th>通关</th><th>终败</th><th>槽满</th><th>通过率</th></tr></thead><tbody>${levelRows}</tbody></table>`
+        : '<div class="t-empty">开始闯关或挑战后，这里会显示每关成绩。</div>'}
+      <div class="t-note">每次槽满记一次。复活后继续同一局，放弃复活才算终败。时长仅计前台可操作时间。</div>
+      <div class="t-line"><h3>回访</h3><small>${x.first ? '首玩 '+x.first+' · 活跃 '+x.days+' 天' : '按本地自然日'}</small></div>
+      <div class="t-dates">${badge(1,x.d1)}${badge(7,x.d7)}</div>
+      <div class="t-line"><h3>模拟激励</h3><small>转化率为完播 ÷ 展示</small></div>
+      <table><thead><tr><th>入口</th><th>展示</th><th>开始</th><th>完播</th><th>放弃</th><th>转化率</th></tr></thead><tbody>${adRows}</tbody></table>
+      <div class="t-note">模拟插屏展示 ${x.inter} 次，关闭 ${x.closed} 次。模拟分享成功 ${x.shares} 次。未接入广告平台，无真实收益。</div>
+      <div class="t-note">记录只存于此浏览器，不自动上传。汇总多人数据请使用明细 CSV。</div>
+      ${data.device?'<button id="trialClear">清除本机内测记录</button>':''}
     </div>
-    <p class="mini">${meta.province ? `你的战队：${meta.province}` : '首次进入今日挑战时选择你的省份'}</p>`);
-  $('#hLevel').onclick = () => { closeDialog(); newGame(meta.level); };
-  $('#hDaily').onclick = startDaily;
-  $('#hTown').onclick = () => showTown(showHome);
-  $('#hWard').onclick = () => showWardrobe(showHome);
-  $('#hRank').onclick = () => showRanking(showHome);
-  $('#hDex').onclick = () => showDex(showHome);
+    <div class="trial-actions"><button id="trialRaw" ${!t.starts&&!x.rush.starts?'disabled':''}>导出明细 CSV</button><button id="trialSummary">导出汇总 CSV</button></div>`);
+  dialog.classList.add('trial-panel');
+  $('#trialBack').onclick=showHome;
+  const suffix='-'+(data.device.slice(0,9)||'empty')+'-'+data.day+'.csv';
+  $('#trialRaw').onclick=()=>downloadCSV('mlgc-events'+suffix,Trial.eventsCSV(data));
+  $('#trialSummary').onclick=()=>downloadCSV('mlgc-summary'+suffix,Trial.summaryCSV(data));
+  const clear=$('#trialClear');
+  if(clear) clear.onclick=()=>{
+    if(!confirm('永久删除本浏览器的内测记录并重置匿名编号？关卡、金币和养成存档会保留。')) return;
+    if(!trial.clear()) alert('无法完成清除，请检查浏览器存储权限。');
+    showTrial();
+  };
 }
 
 // ---------- 每日主题（7 套轮换） ----------
@@ -892,70 +2014,36 @@ const THEMES = [
 let themeOverride = -1;
 function dayNumber(ds){ const [y,m,d] = ds.split('-').map(Number); return Math.floor(Date.UTC(y, m-1, d) / 86400000); }
 function currentTheme(){ return THEMES[themeOverride >= 0 ? themeOverride : dayNumber(today()) % THEMES.length]; }
-let appliedTheme = null, ambient = [];
-function applyTheme(){
-  const th = currentTheme();
-  if(appliedTheme === th) return;
-  appliedTheme = th;
-  const app = $('#app');
-  app.style.setProperty('--bg', th.bg); app.style.setProperty('--bg2', th.bg2);
-  app.style.setProperty('--pageInk', th.ink); app.style.setProperty('--pageMuted', th.muted);
-  document.body.style.background = th.bg2;
-  ambient = [];
-}
-// 背景装饰：棋盘上方空白处摆放主题物件 + 缓慢飘落的氛围粒子（画在棋盘下层）
-function drawScenery(now, dt){
-  const th = currentTheme();
-  if(ambient.length < 10 && Math.random() < dt * 3){
-    ambient.push({x: Math.random()*W, y: -20, vy: 14 + Math.random()*18, sway: Math.random()*Math.PI*2, size: 12 + Math.random()*8});
-  }
-  ctx.save(); ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.globalAlpha = 0.45;
-  for(const p of ambient){
-    p.y += p.vy*dt; p.sway += dt;
-    ctx.font = `${Math.round(p.size)}px sans-serif`;
-    ctx.fillText(th.amb, p.x + Math.sin(p.sway)*12, p.y);
-  }
-  ambient = ambient.filter(p => p.y < H + 20);
-  const top = L.by - 14;
-  if(top > 34){
-    ctx.globalAlpha = 0.9;
-    const R = mulberry32(dayNumber(today()));
-    const n = Math.min(6, Math.floor(W / 64));
-    for(let i=0;i<n;i++){
-      const x = (i + 0.5) * W / n + (R() - .5) * 20;
-      const y = Math.max(20, top - 10 - R() * Math.min(60, top - 30));
-      ctx.font = `${Math.round(22 + R()*10)}px sans-serif`;
-      ctx.fillText(th.deco[i % th.deco.length], x, y + Math.sin(now/600 + i) * 2);
-    }
-  }
-  ctx.restore();
-}
+let appliedTheme=null;
+function applyTheme(){ appliedTheme=currentTheme(); }
 
 // ---------- 连胜与星级 ----------
 function streakMult(n){ return n >= 6 ? 2 : n >= 4 ? 1.5 : n >= 2 ? 1.2 : 1; }
-function levelStars(){ return (S.revives > 0 || S.matchaUsed) ? 1 : (S.assisted ? 2 : 3); }
+function levelStars(){ return BoardRules.stars(S); }
 function showLevelWin(){
   const stars = levelStars();
   meta.winStreak++;
   const mult = streakMult(meta.winStreak);
   const base = (10 + S.level * 2) * (S.cfg.boss ? 2 : 1);
   const reward = Math.round(base * mult);
-  meta.coins += reward; meta.stars += stars; meta.level = S.level + 1; save(); refreshStats();
+  meta.coins += reward; meta.stars += stars; meta.level = S.level + 1; save();
   const nxt = townNext();
   const townLine = !nxt ? '' : meta.stars >= nxt.cost
     ? `<div class="hint ok">🏘️ 星星够了，可以建造 ${nxt.icon} ${nxt.name}！</div>`
     : `<div class="hint">🏘️ 再攒 ⭐${nxt.cost - meta.stars} 就能建造 ${nxt.icon} ${nxt.name}</div>`;
-  const starTip = stars === 3 ? '完美通关！' : stars === 2 ? '不用道具可得 3 星' : '不复活可得 2 星';
-  openDialog(`<div class="stars">${[1,2,3].map(k => `<span class="${k <= stars ? 'on' : ''}">★</span>`).join('')}</div>
-    <h2>${S.cfg.boss ? 'Boss 关通关！' : '过关啦！'}</h2>
+  const starTip=stars===3?'完美抵达':stars===2?'不用道具可得 3 星':'不复活可得 2 星';
+  openDialog(`<div class="eyebrow">第 ${S.level} 站 · ${station(S.level)}</div><div class="stars">${[1,2,3].map(k => `<span class="${k <= stars ? 'on' : ''}">★</span>`).join('')}</div>
+    <h2>全部到站啦！</h2>
     <p>${starTip} · 获得 ⭐${stars}<br>获得 ${COIN} ${reward}${mult > 1 ? `（🔥${meta.winStreak} 连胜 ×${mult}）` : ''}</p>
+    <p class="mini">完成 ${S.orders} 单 · 订单金币 +${S.orders*5}（已到账） · 彩虹爪 ${S.grabs} 次</p>
     ${townLine}
-    <button class="btn ad" id="dbl">📺 看广告再领 ${COIN} ${reward}</button>
-    <button class="btn primary" id="next">下一关</button>
+    <button class="btn primary" id="next">下一站 · ${station(meta.level)}</button>
+    <button class="btn ad" id="dbl">模拟视频再领 ${COIN} ${reward}</button>
+    <button class="btn ghost" id="winHome">返回首页</button>
     ${nxt && meta.stars >= nxt.cost ? '<button class="btn ghost" id="goTown">🏘️ 去小镇建造</button>' : ''}`);
-  $('#dbl').onclick = () => showRewardAd(`再领 ${COIN} ${reward}`, () => { meta.coins += reward; save(); refreshStats(); goNext(); }, showWinAgain);
+  offerReward($('#dbl'),'double',`再领 ${COIN} ${reward}`, () => { meta.coins += reward; save();  }, goNext, goNext);
   $('#next').onclick = goNext;
+  $('#winHome').onclick = () => afterLevel(showHome);
   const gt = $('#goTown'); if(gt) gt.onclick = () => showTown(goNext);
 }
 
@@ -998,7 +2086,7 @@ function showTown(back=closeDialog){
       meta.coins += a.reward; meta.town = {area: meta.town.area + 1, built: []};
       msg = `🎉 ${a.name} 全部建成！获得 ${COIN} ${a.reward}，解锁新区域`;
     }
-    save(); refreshStats(); sfx.win(); toast(msg, 2600);
+    save();  sfx.win(); toast(msg, 2600);
     showTown(back);
     const t = dialog.querySelectorAll('.tile')[Math.min(built, a.items.length - 1)];
     if(t && meta.town.built.length) t.classList.add('pop');
@@ -1043,8 +2131,9 @@ function showWardrobe(back=closeDialog){
 // ---------- 加长车说明（首次出现时弹出） ----------
 function maybeLongGuide(){
   if(meta.seenLong || !S.cars.some(c => c.len === 2)) return;
+  const board = S;
   setTimeout(() => {
-    if(!mask.hidden || meta.seenLong) return;
+    if(home || S!==board || S.over || !mask.hidden || meta.seenLong) return;
     meta.seenLong = true; save();
     openDialog(`<h2>🚌 新车型：加长车</h2>
       <canvas class="carpv long" data-i="4"></canvas>
@@ -1084,7 +2173,7 @@ function skinOwned(i){ return catLv(i) >= 3 || meta.skins.owned.includes(i); }
 function skinOn(i){ return skinOwned(i) && meta.skins.on.includes(i); }
 function addCoins(n, x, y, who){
   if(!n) return;
-  meta.coins += n; save(); refreshStats();
+  meta.coins += n; save();
   if(x != null) floatText(x, y, `+${n} 金币 ${who}`, '#E6A100', 15);
 }
 // 每辆巴士接走 3 只猫后调用：记录图鉴、新猫入册、升级、技能加成
@@ -1092,10 +2181,10 @@ function onBusClear(bus, x, y){
   const i = bus.color, before = catLv(i), wasNew = meta.dex[i] === 0;
   meta.dex[i] += 3; save();
   const after = catLv(i);
-  if(wasNew) setTimeout(() => toast(`🎉 新猫咪入册：${CAT_NAMES[i]}！点 🏠 → 图鉴查看`, 2600), 300);
+  if(wasNew) trial.mark("cat_found",String(i));
   else if(after > before){
-    meta.coins += CAT_LV_REWARD[after]; save(); refreshStats();
-    setTimeout(() => toast(`⬆️ ${CAT_NAMES[i]} 升到 Lv${after}！获得 ${COIN} ${CAT_LV_REWARD[after]}${after === 3 ? '，解锁专属皮肤，去首页「装扮」佩戴' : ''}`, 2800), 300);
+    meta.coins += CAT_LV_REWARD[after]; save();
+    boardToast(`⬆️ ${CAT_NAMES[i]} 升到 Lv${after}！获得 ${COIN} ${CAT_LV_REWARD[after]}${after === 3 ? '，解锁专属皮肤，去首页「装扮」佩戴' : ''}`,300,2800);
     if(after === 3 && !meta.skins.on.includes(i)){ meta.skins.on.push(i); save(); }
   }
   const longs = bus.cats.filter(c => c.len === 2).length;
@@ -1111,14 +2200,14 @@ function onBusClear(bus, x, y){
 // 开局时结算的技能
 function applyStartSkills(){
   if(S.mode !== 'level') return;
-  S.freeUndo = (S.level >= PROP_UNLOCK_LEVEL && skillOn(CAT.BLUE)) ? skillVal(CAT.BLUE) : 0;
+  S.freeUndo = (S.level >= 3 && skillOn(CAT.BLUE)) ? skillVal(CAT.BLUE) : 0;
   S.matchaAvail = skillOn(CAT.GREEN) && Math.random() * 100 < skillVal(CAT.GREEN);
   if(skillOn(CAT.GRAY) && meta.tyDate !== today()){
     meta.tyDate = today();
     const keys = ['undo','pop','shuffle','extra'], got = [];
     for(let k=0;k<skillVal(CAT.GRAY);k++){ const key = keys[Math.floor(Math.random()*keys.length)]; meta.inv[key]++; got.push(PROPS[key].name); }
     save();
-    setTimeout(() => toast(`🧣 汤圆的每日礼物：${got.join('、')}`, 2600), 900);
+    boardToast(`🧣 汤圆的每日礼物：${got.join('、')}`,900,2600);
   }
 }
 // 柠檬：危险时推荐一辆车（优先能凑成三消的颜色）
@@ -1208,7 +2297,7 @@ function showCat(i, back){
   };
   const b = $('#skinBuy');
   if(b) b.onclick = () => {
-    meta.coins -= SKIN_PRICE; meta.skins.owned.push(i); meta.skins.on.push(i); save(); refreshStats();
+    meta.coins -= SKIN_PRICE; meta.skins.owned.push(i); meta.skins.on.push(i); save();
     toast(`获得皮肤「${info.skinName}」！`); showCat(i, back);
   };
   $('#catBack').onclick = back;
@@ -1232,25 +2321,82 @@ function hitGrid(x,y){
   if(x<L.bx || y<L.by || x>=L.bx+L.bw || y>=L.by+L.bh) return null;
   return S.grid[Math.floor((y-L.by)/L.cell)*S.cfg.cols + Math.floor((x-L.bx)/L.cell)];
 }
-function localXY(e){ const r = canvas.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
-canvas.addEventListener('pointerdown', e => {
-  if(!S || S.over || !mask.hidden) return;
-  const {x,y} = localXY(e);
-  const b = hitBuffer(x,y); if(b){ tapBufferCar(b); return; }
-  const c = hitGrid(x,y); if(c) press = {car:c, t:performance.now(), preview:false};
+// 透明的原生按钮只负责输入与辅助功能，绘制和命中测试共用布局。
+function installControls(){
+  const pad=$('#pad');pad.innerHTML='';
+  function area(id,title,x,y,w,h,fn){
+    const b=document.createElement('button');
+    b.id=id;b.type='button';b.setAttribute('aria-label',title);
+    b.style.cssText='left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%;';
+    b.onclick=()=>{
+      if(!mask.hidden || !home&&S.over)return;
+      if(race){tickRush();if(!race.left){finishRush();return;}}
+      press=null;fn();
+    };
+    pad.appendChild(b);
+  }
+  function sound(){meta.sound=!meta.sound;save();beep(620);}
+  if(home){
+    const {k,start,second,top,nav}=homeLayout();
+    area('hLevel','闯关，第 '+meta.level+' 站',27,start-3,336,70*k+7,()=>newGame(meta.level));
+    area('hRush','60 秒冲刺',29,second-3,161,69*k+6,rushIntro);
+    area('hDaily','每日挑战',200,second-3,161,69*k+6,startDaily);
+    area('hHelp','玩法说明',284,top-22,45,45,()=>rules(showHome));
+    area('hAudio','声音开关',334,top-22,45,45,sound);
+    const sections=[['hTown','小镇',showTown],['hWard','装扮',showWardrobe],['hDex','图鉴',showDex],['hRank','排行',showRanking]];
+    sections.forEach(([id,name,fn],i)=>area(id,name,24+i*87.3,nav-18*k,80,71*k,()=>fn(showHome)));
+    area('hTrial','内测记录和 CSV 导出',74,H-44*k,242,44*k,showTrial);
+  } else {
+    const {k,foot}=L;
+    area('gamePause','暂停与返回',8,0,52,56*k,pauseGame);
+    area('gameAudio','声音开关',330,0,52,56*k,sound);
+    ['undo','pop','shuffle','extra'].forEach((key,i)=>{
+      area('tool'+i,PROPS[key].name,toolXs()[i]-31,foot-42*k,62,90*k,()=>{
+        if(S.aim)return toast('先选一辆车，或再次点爪印取消');
+        useProp(key);
+      });
+    });
+    if(S.mode!=='daily')area('power','彩虹爪，充满后选择任意车辆',152,foot-55*k,86,106*k,togglePaw);
+  }
+}
+function hitSlot(x,y){
+  for(let i=0;i<S.slots.length;i++){
+    const p=slotCenter(i,S.cap);
+    if(Math.abs(x-p.x)<=L.slotSize*.53 && Math.abs(y-p.y)<=L.slotSize*.53)return S.slots[i];
+  }
+}
+function localXY(e){
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(home||!S||S.over||!mask.hidden||e.isPrimary===false)return;
+  if(race){tickRush();if(!race.left){finishRush();return;}}
+  trial.touch();press=null;
+  const {x,y}=localXY(e);
+  const b=hitBuffer(x,y), c=hitGrid(x,y);
+  if(S.aim){grabColor(b||c||hitSlot(x,y));return;}
+  if(b){tapBufferCar(b);return;}
+  if(c)press={car:c,t:performance.now(),preview:false,x,y};
 });
-canvas.addEventListener('pointerup', () => {
-  if(!press) return;
-  const p = press; press = null;
-  if(!p.preview && S && !S.over && p.car.state==='grid') tapGridCar(p.car);
+canvas.addEventListener('pointerup',e=>{
+  if(!press||e.isPrimary===false)return;
+  const p=press;press=null;
+  if(race){tickRush();if(!race.left){finishRush();return;}}
+  const q=localXY(e);
+  if(!p.preview && !home && mask.hidden && !S.over && p.car.state==='grid' &&
+    Math.hypot(p.x-q.x,p.y-q.y)<L.cell*.8)tapGridCar(p.car);
 });
-canvas.addEventListener('pointercancel', () => { press = null; });
-canvas.addEventListener('pointerleave', () => { press = null; });
-document.querySelectorAll('.prop').forEach(b => b.addEventListener('click', () => useProp(b.dataset.prop)));
-$('#btnRestart').addEventListener('click', () => { if(mask.hidden) restartCurrent(); });
-$('#btnHome').addEventListener('click', () => { if(mask.hidden) showHome(); });
-$('#btnSound').addEventListener('click', () => { meta.sound = !meta.sound; save(); refreshStats(); });
-window.addEventListener('resize', resize);
+for(const ev of ['pointercancel','pointerleave'])canvas.addEventListener(ev,()=>{press=null;});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!home){
+    if($('#resume'))closeDialog();
+    else if(mask.hidden){if(S.aim)togglePaw();else pauseGame();}
+  }
+});
+
 
 // ---------- 绘制 ----------
 function shade(hex, f){
@@ -1273,97 +2419,6 @@ function catFace(cx, cy, s, color){
   ctx.fillStyle = '#2B2222';
   ctx.beginPath(); ctx.arc(cx - s*0.15, cy - s*0.03, s*0.06, 0, Math.PI*2); ctx.arc(cx + s*0.15, cy - s*0.03, s*0.06, 0, Math.PI*2); ctx.fill();
 }
-function drawCar(c, now){
-  let x = c.x, y = c.y;
-  const d = DIRS[c.dir];
-  if(c.bump){
-    const e = (now - c.bump.t) / 320;
-    if(e >= 1) c.bump = null;
-    else { const k = e < 0.35 ? e/0.35 : Math.max(0, 1 - (e-0.35)/0.65) * Math.cos((e-0.35)*14) ; const off = Math.max(-0.15, k) * c.bump.dist; x += d.dx*off; y += d.dy*off; }
-  }
-  if(c.bang && now > c.bang && now - c.bang < 260){ x += Math.sin(now/14) * 3; }
-  const color = PALETTE[c.color];
-  const l = c.dl, w = c.dw, s = Math.min(l, w);
-  ctx.save(); ctx.translate(x,y); ctx.rotate(c.ang); ctx.scale(c.scale, c.scale);
-  const r = s*0.26;
-  // 阴影
-  ctx.fillStyle='rgba(60,40,20,.18)'; rr(-w/2+1, -l/2+4, w, l, r); ctx.fill();
-  // 车轮
-  ctx.fillStyle = '#3B2F2F';
-  const wy = l > w*1.5 ? [-l*0.36, -l*0.12, l*0.12, l*0.36] : [-l*0.27, l*0.27];
-  for(const sx of [-1,1]) for(const yy of wy){ rr(sx*w/2 - s*0.07, yy - s*0.09, s*0.14, s*0.18, s*0.04); ctx.fill(); }
-  // 耳朵（车头）
-  ctx.lineWidth = Math.max(1.2, s*0.035); ctx.strokeStyle = shade(color,.7);
-  for(const sx of [-1,1]){
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.moveTo(sx*w*0.44, -l/2 + s*0.22); ctx.lineTo(sx*w*0.36, -l/2 - s*0.16); ctx.lineTo(sx*w*0.06, -l/2 + s*0.08);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#FFC4D6';
-    ctx.beginPath(); ctx.moveTo(sx*w*0.34, -l/2 + s*0.14); ctx.lineTo(sx*w*0.32, -l/2 - s*0.06); ctx.lineTo(sx*w*0.16, -l/2 + s*0.08); ctx.closePath(); ctx.fill();
-  }
-  // 车身
-  ctx.fillStyle = color; rr(-w/2, -l/2, w, l, r); ctx.fill(); ctx.stroke();
-  // 车头大灯
-  ctx.fillStyle = '#FFF6C2';
-  ctx.beginPath(); ctx.arc(-w*0.30, -l/2 + s*0.1, s*0.06, 0, Math.PI*2); ctx.arc(w*0.30, -l/2 + s*0.1, s*0.06, 0, Math.PI*2); ctx.fill();
-  // 脸（靠近车头）
-  const fy = -l/2 + s*0.36;
-  ctx.fillStyle = '#2B2222';
-  ctx.beginPath(); ctx.arc(-w*0.17, fy, s*0.06, 0, Math.PI*2); ctx.arc(w*0.17, fy, s*0.06, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(-w*0.15, fy - s*0.025, s*0.022, 0, Math.PI*2); ctx.arc(w*0.19, fy - s*0.025, s*0.022, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#FF7A9C';
-  ctx.beginPath(); ctx.moveTo(-s*0.04, fy + s*0.06); ctx.lineTo(s*0.04, fy + s*0.06); ctx.lineTo(0, fy + s*0.11); ctx.closePath(); ctx.fill();
-  // 车尾：颜色符号（色弱也能区分）
-  const sy = l/2 - s*0.28;
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(0, sy, s*0.19, 0, Math.PI*2); ctx.fill();
-  ctx.save(); ctx.translate(0, sy); ctx.rotate(-c.ang);
-  ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(s*0.26)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText(SYMBOLS[c.color], 0, s*0.01);
-  ctx.restore();
-  if(skinOn(c.color)){
-    // 皮肤戴在两耳之间，尺寸足够在停车场里一眼认出
-    ctx.fillStyle = '#000'; // emoji 会继承 fillStyle 的透明度，这里必须是不透明色
-    ctx.font = `${Math.round(s*0.46)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(CAT_INFO[c.color].skin, 0, -l/2 + s*0.1);
-  }
-  // 加长车：车顶金币，送回家额外 +3
-  if(c.len === 2){
-    const cx0 = l > w*1.5 ? 0 : w*0.3, cy0 = l > w*1.5 ? 0 : -l*0.3, r0 = s*0.15;
-    ctx.save(); ctx.translate(cx0, cy0); ctx.rotate(-c.ang);
-    const gr = ctx.createRadialGradient(-r0*0.3, -r0*0.3, r0*0.1, 0, 0, r0);
-    gr.addColorStop(0, '#FFE58A'); gr.addColorStop(0.6, '#F5B700'); gr.addColorStop(1, '#D99400');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, r0, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = '#B97E00'; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.fillStyle = '#8A5A00'; ctx.font = `900 ${Math.round(r0*1.1)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('3', 0, r0*0.08);
-    ctx.restore();
-  }
-  // 被撞到时的红色闪烁
-  if(c.bang && now > c.bang && now - c.bang < 500){
-    ctx.fillStyle = `rgba(239,79,79,${0.45*(1-(now-c.bang)/500)})`; rr(-w/2, -l/2, w, l, r); ctx.fill();
-  }
-  ctx.restore();
-  // 被撞到时冒出“！”
-  if(c.bang && now > c.bang && now - c.bang < 700){
-    const e = (now - c.bang)/700, by = y - s*0.75 - e*10;
-    ctx.globalAlpha = 1 - e*e;
-    ctx.fillStyle = '#EF4F4F'; ctx.beginPath(); ctx.arc(x + s*0.35, by, s*0.2, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(s*0.3)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('!', x + s*0.35, by + 1);
-    ctx.globalAlpha = 1;
-  }
-}
-function drawBoard(){
-  const {cols, rows} = S.cfg;
-  const th = currentTheme();
-  ctx.fillStyle = S.cfg.boss ? shade(th.frame, 0.93) : th.frame; rr(L.bx-8, L.by-8, L.bw+16, L.bh+16, 18); ctx.fill();
-  ctx.fillStyle = th.lot; rr(L.bx-2, L.by-2, L.bw+4, L.bh+4, 14); ctx.fill();
-  ctx.strokeStyle = th.line; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
-  for(let i=1;i<cols;i++){ ctx.beginPath(); ctx.moveTo(L.bx+i*L.cell, L.by+4); ctx.lineTo(L.bx+i*L.cell, L.by+L.bh-4); ctx.stroke(); }
-  for(let j=1;j<rows;j++){ ctx.beginPath(); ctx.moveTo(L.bx+4, L.by+j*L.cell); ctx.lineTo(L.bx+L.bw-4, L.by+j*L.cell); ctx.stroke(); }
-  ctx.setLineDash([]);
-}
 function drawPreview(c){
   const d = DIRS[c.dir], b = blockerOf(c);
   const f = cellCenter(c.fy*S.cfg.cols + c.fx);
@@ -1384,30 +2439,6 @@ function drawPreview(c){
   }
   ctx.restore();
 }
-function drawTray(now){
-  const first = slotCenter(0, S.cap), last = slotCenter(S.cap-1, S.cap);
-  const pad = 8, s = L.slotSize;
-  const danger = S.slots.length >= S.cap - 2 && !S.over;
-  const th = currentTheme();
-  ctx.fillStyle = th.tray; rr(first.x - s/2 - pad, L.trayY, last.x - first.x + s + pad*2, L.trayH, 16); ctx.fill();
-  for(let i=0;i<S.cap;i++){
-    const p = slotCenter(i, S.cap);
-    ctx.fillStyle = i===7 ? shade(th.slot, 1.5) : th.slot; rr(p.x - s/2, p.y - s/2, s, s, 10); ctx.fill();
-  }
-  if(danger){
-    ctx.strokeStyle = `rgba(239,79,79,${0.5+0.5*Math.sin(now/120)})`; ctx.lineWidth = 3;
-    rr(first.x - s/2 - pad, L.trayY, last.x - first.x + s + pad*2, L.trayH, 16); ctx.stroke();
-    ctx.fillStyle = '#EF4F4F'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline='alphabetic';
-    ctx.fillText(`⚠ 只剩 ${S.cap - S.slots.length} 格`, last.x + s/2 + pad, L.trayY - 6);
-  }
-  if(S.buffer.length){
-    ctx.fillStyle = 'rgba(122,92,72,.15)';
-    const b0 = bufCenter(0), b1 = bufCenter(BUFFER_CAP-1);
-    rr(b0.x - L.bufH/2 - 6, L.bufY - 4, b1.x - b0.x + L.bufH + 12, L.bufH + 8, 12); ctx.fill();
-    ctx.fillStyle = '#8A7563'; ctx.font = '11px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
-    ctx.fillText('临时区（点击放回槽位）', b0.x - L.bufH/2, L.bufY - 8);
-  }
-}
 function drawBus(bus){
   const {w, h, y} = busDims();
   const x = bus.x, color = PALETTE[bus.color];
@@ -1427,24 +2458,6 @@ function drawBus(bus){
   ctx.fillText(`${SYMBOLS[bus.color]} 喵巴士`, x + w*0.04, y + h*0.33);
   ctx.restore();
 }
-function drawHand(now){
-  if(!S.tutorial || S.over) return;
-  const free = freeCars(); if(!free.length) return;
-  const cnt = c => S.slots.filter(s => s.color===c.color).length;
-  free.sort((a,b) => cnt(b) - cnt(a) || a.id - b.id);
-  const c = free[0], h = homeOf(c), bob = Math.sin(now/220) * 6;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255,138,61,.9)'; ctx.lineWidth = 3;
-  const pr = L.cell*0.5 + (now/12 % 16);
-  ctx.globalAlpha = 1 - (now/12 % 16)/16;
-  ctx.beginPath(); ctx.arc(h.x, h.y, pr, 0, Math.PI*2); ctx.stroke();
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#000';
-  ctx.font = `${Math.round(L.cell*0.6)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='top';
-  ctx.fillText('👆', h.x + L.cell*0.12, h.y + L.cell*0.15 + bob);
-  ctx.restore();
-}
-
 function drawLemon(now){
   const c = lemonPick(); if(!c) return;
   const h = homeOf(c);
@@ -1458,10 +2471,18 @@ function drawLemon(now){
   ctx.restore();
 }
 const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-let last = performance.now();
+let last = performance.now(),lastHome=-100,lastDialog=-100;
 function frame(now){
+  // 弹窗遮住棋盘时降低重绘频率，保留背景动画。
+  if(!mask.hidden && !drawOnly){
+    if(now-lastDialog<100){requestAnimationFrame(frame);return;}
+    lastDialog=now;
+  }
   const dt = Math.min(0.05, (now - last)/1000); last = now;
-  if(S){
+  if(home){
+    if(now-lastHome>=32 || now<lastHome){drawHome(now);lastHome=now;}
+  }else if(S){
+    if(race&&!S.over&&mask.hidden){tickRush();if(!race.left)finishRush();}
     // 长按预览
     if(press && !press.preview && now - press.t > 220) press.preview = true;
 
@@ -1479,8 +2500,7 @@ function frame(now){
         bus.fx = true;
         sfx.clear(bus.combo);
         burst(cx, bd.y, PALETTE[bus.color]);
-        floatText(cx, bd.y - bd.h*0.9, bus.combo > 1 ? `连击 ×${bus.combo}！` : '喵巴士 +1', bus.combo > 1 ? '#FF3D7F' : '#FF6B3D', bus.combo > 1 ? 22 : 18);
-        onBusClear(bus, cx, bd.y - bd.h*0.9);
+        floatText(Math.max(83,Math.min(W-83,cx)),bd.y-bd.h*.64,bus.caption,'#f3553e',17);
       }
       bus.done = t > 1.25;
     }
@@ -1526,16 +2546,17 @@ function frame(now){
 
     // 绘制
     ctx.clearRect(0,0,W,H);
-    drawScenery(now, dt);
-    drawBoard(); drawTray(now);
+    drawBackdrop(now);drawHeader(now);
+    drawBoard();drawTray(now);drawTools(now);
     const gridCars = S.cars.filter(c => c.state==='grid');
     gridCars.forEach(c => drawCar(c, now));
     if(press && press.preview && press.car.state==='grid') drawPreview(press.car);
-    drawHand(now);
-    drawLemon(now);
+    drawHand(now);drawRays(now);
+    if(S.mode==="level" && !S.aim)drawLemon(now);
     const rest = S.cars.filter(c => c.state==='slot' || c.state==='buffer' || c.state==='die');
     rest.filter(c => !c.path.length).forEach(c => drawCar(c, now));
-    S.buses.forEach(drawBus);
+    // 临时区可随时点回槽位，有车时让巴士避开这排点击目标。
+    if(!S.buffer.length)S.buses.forEach(drawBus);
     rest.filter(c => c.path.length).forEach(c => drawCar(c, now));
     for(const p of S.particles){
       ctx.globalAlpha = Math.max(0, p.life/p.max); ctx.fillStyle = p.color;
@@ -1544,8 +2565,12 @@ function frame(now){
     ctx.globalAlpha = 1;
     for(const f of S.floats){
       ctx.globalAlpha = Math.max(0, Math.min(1, f.life)); ctx.fillStyle = f.color;
-      ctx.font = `900 ${f.size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline='alphabetic';
-      ctx.fillText(f.text, f.x, f.y);
+      label(f.text,Math.max(86,Math.min(W-86,f.x)),f.y,f.size,f.color,900,'center',milk,4);
+    }
+    if(race&&S.over&&!race.done){
+      const cleared=remaining()===0;
+      box(78,H*.43-25,234,51,24,navy,milk,2);
+      label(cleared?'清空车场  +300':'槽位已满  −5 秒',195,H*.43,20,milk);
     }
     ctx.globalAlpha = 1;
   }
@@ -1556,12 +2581,12 @@ let drawOnly = false;
 // ---------- 启动 ----------
 applyTheme();
 resize();
-newGame(meta.level);
+prepareBoard(meta.level,'level');
 requestAnimationFrame(frame);
 showHome();
 
 // 调试入口：控制台里 mlgc.go(5) 跳关
-window.mlgc = { go(n){ closeDialog(); newGame(n); }, daily(stage){ ensureDaily(); closeDialog(); newGame(stage, 'daily'); }, setToday(d){ todayOverride = d; appliedTheme = null; applyTheme(); }, theme(i){ themeOverride = i; appliedTheme = null; applyTheme(); }, state: () => S, meta, freeCars: () => freeCars(), blockerOf: c => blockerOf(c),
+window.mlgc = { rush(){beginRush();}, trial:()=>Trial.summarize(trial.read()), go(n){ closeDialog(); newGame(n); }, daily(stage){ ensureDaily(); closeDialog(); newGame(stage, 'daily'); }, setToday(d){ todayOverride=d;ensureDaily();applyTheme(); }, theme(i){ themeOverride=THEMES[i]?i:-1;applyTheme(); }, state: () => S, meta, freeCars: () => freeCars(), blockerOf: c => blockerOf(c),
   // 自动化测试用：页面在后台时 rAF 不触发，可手动推进若干毫秒
   pump(ms){ const end = performance.now() + ms; while(performance.now() < end){ const s = performance.now(); while(performance.now() - s < 16){} drawOnly = true; frame(performance.now()); drawOnly = false; } } };
 })();
