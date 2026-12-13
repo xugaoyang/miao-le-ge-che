@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>喵了个车 · 猫咪救援队 v0.7</title>
+<title>喵了个车 · 猫咪小镇 v0.8</title>
 <meta name="theme-color" content="#183d54">
 <style>
   :root{
@@ -80,15 +80,19 @@
   .stars span.on{color:#FFC21A;text-shadow:0 2px 0 #E09A00}
   .hint{background:#F3ECE4;border-radius:12px;padding:9px;font-size:13px;margin:-4px 0 4px}
   .hint.ok{background:#FFF1C9;font-weight:700}
-  .town{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;border-radius:16px;margin:8px 0}
-  .tile{background:rgba(255,255,255,.55);border-radius:12px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
-  .tile .ti{font-size:34px;filter:grayscale(1);opacity:.3}
-  .tile.done{background:rgba(255,255,255,.9)}
-  .tile.done .ti{filter:none;opacity:1}
-  .tile.next{outline:2px dashed var(--accent)}
-  .tile small{font-size:11px;color:var(--muted)}
-  .tile.pop .ti{animation:pop .6s}
-  @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+  .tripActions{display:flex;gap:6px}
+  .tripActions .btn{font-size:14px;padding:12px 3px}
+  .tripActions .btn:first-child{flex:1.45}
+  .tripActions .btn:last-child{flex:1}
+  .albumGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+  .albumGrid button{background:#e1f4ed;border:1.5px solid #a3ccc3;border-radius:15px;cursor:pointer;padding:6px 2px;color:#194460}
+  .albumGrid .waiting{background:#ecece4;border-color:#d5d6c9}
+  .albumGrid .waiting canvas{filter:grayscale(.94);opacity:.6}
+  .albumGrid canvas.face{height:38px;width:38px;display:block;margin:0 auto 3px}
+  .albumGrid small{display:block;margin-top:2px}
+  .memory{background:white;box-shadow:0 2px 3px #56321629;padding:7px;font-size:13px;margin:.7em 0;border-radius:6px;color:#436274}
+  .memory canvas{width:100%;display:block;margin-bottom:6px;border-radius:4px}
+
   .ward{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
   .wcard{border:2px solid transparent;background:#FBF6F0;border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;
     align-items:center;gap:2px;cursor:pointer;font:inherit;color:inherit}
@@ -194,8 +198,6 @@
   .resResult{display:flex;justify-content:center;gap:17px;font-size:14px;padding:13px 0;border-radius:14px;background:#e2f4ef}
   .crew{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px}
   .face{width:45px;height:45px}.compact .face{width:32px;height:32px}
-  .townCrew{margin:10px 0;padding:11px 7px;background:#fff1cc;border-radius:15px}
-  .townCrew small{display:block;color:#664c34;margin-top:4px;font-size:12px}
   @media(max-width:355px){.stop{gap:4px;padding:7px 4px}.stop span{width:23px;height:23px;font-size:11px}.stop b{font-size:12px}}
 
 
@@ -203,6 +205,52 @@
   .mapTabs{display:flex;gap:7px;margin:14px 0 16px}
   .mapTabs button{flex:1;padding:10px 2px;font:inherit;font-size:13px;font-weight:800;color:#546281;background:#efeef9;border:none;border-radius:13px;cursor:pointer}
   .mapTabs button[aria-pressed=true]{background:#1a4861;color:#fff9e8}
+  .mask:has(.town-panel){padding:0;background:#fff5dc}
+  .dialog.town-panel{width:100%;height:100%;max-width:100%;max-height:100%;padding:0;border:0;border-radius:0;background:#fff6dc;
+    display:flex;flex-direction:column;box-shadow:none;container-type:inline-size}
+  .town-panel button,.districts button{cursor:pointer;font:inherit;font-size:14px;font-weight:850;color:#193750;
+    background:#fffbea;border:2px solid #193750;border-radius:15px;min-height:40px;touch-action:manipulation;box-shadow:0 3px #245570}
+  .town-panel button:active,.districts button:active{transform:translateY(2px);box-shadow:none}
+  .town-panel button:disabled,.districts button:disabled{background:#eee9db!important;color:#746f61!important;box-shadow:none;cursor:default;border-color:#d2d2bc}
+  .townHead,.townRow,.districts{display:flex;align-items:center;justify-content:space-between;gap:7px}
+  .townHead{flex:none;padding:12px 14px 11px;background:#fff9e9;text-align:left;border-bottom:2px solid #1e4754}
+  .townHead div{flex:1;padding-left:4px}
+  .townHead b{font-size:20px;display:block;letter-spacing:.04em}
+  .townHead small{font-weight:700;font-size:11px;color:#42697a}
+  #tBack{width:40px;font-size:29px;line-height:24px;padding-bottom:4px}
+  #tAlbum{background:#ffce5e;padding-inline:11px}
+  #tLight{background:#ddf3f7}
+  .landscape{position:relative;width:100%;flex:none;overflow:hidden;border-bottom:2px solid #285760}
+  #village{width:100%;height:auto;display:block}
+  .landscape button.actor{position:absolute;background:none;border:0;box-shadow:none;height:22%;width:33.33%}
+  .actor:focus-visible{outline:3px dashed white;outline-offset:-5px}
+  .districts{margin:11px 12px 5px;flex:none}
+  .districts button{flex:1;font-size:12px;border-radius:14px;min-height:35px;padding:2px;background:#f6f6e8;border-color:#aec2ae;box-shadow:none}
+  .districts button[aria-pressed=true]{background:#214759;color:white;border-color:#214759}
+  .townFoot{flex:auto;display:flex;flex-direction:column;justify-content:space-evenly;gap:9px;padding:8px 13px 10px}
+  .townRow{flex:1;min-height:67px;max-height:100px;text-align:left;padding:8px 10px 9px 14px;border-radius:19px;
+    background:#fffdf5;border:1.6px solid #dbc995;box-shadow:0 3px #ead9ad}
+  .townRow span{display:block;color:#456274;font-size:12px;font-weight:600;line-height:1.35;margin-top:3px}
+  .townRow small{font-size:12px}
+  .townRow button{min-width:76px;flex:none;padding:6px 11px}
+  .hello{background:#e0f4ee;border-color:#91cdb9;box-shadow:0 3px #a8d9bf}
+  .hello button{background:#48d3b7}
+  .construction button{background:#ffcd58}
+  .construction b{color:#934c0d}
+  .mission{background:#fff0d4;border-color:#eeb578;box-shadow:0 3px #f0cf9c}
+  .mission button{background:#ff794b;color:white;text-shadow:0 1px 1px #ac4727}
+  .townTip{font-size:11px;font-weight:650;color:#5e6a66;line-height:1.45;text-align:center}
+  @media(max-height:740px), (min-aspect-ratio: 57/100) and (max-height:850px){
+    .townFoot{padding:5px 10px 6px;gap:6px}.townRow{min-height:54px;border-radius:14px;padding:5px 9px 7px}
+    .townRow b{font-size:14px}.townRow span{font-size:11px;margin:1px 0 0}.townTip{font-size:10px}
+    .townHead{padding-block:6px}.districts{margin:6px 10px 3px}
+    .townHead b{font-size:17px}.townRow button{min-height:37px}
+    .town-panel .landscape{align-self:center;width:min(100%,max(265px,calc((100dvh - 316px) * 1.09756)));border-radius:0 0 15px 15px}
+  }
+  @media(max-width:350px){
+    .townHead{padding-inline:8px}.townRow button{font-size:12px;padding-inline:6px}.townTip{letter-spacing:-.4px}
+  }
+
 </style>
 </head>
 <body>
@@ -217,11 +265,11 @@
 (() => {
 'use strict';
 
-// 仅在玩家实际进入关卡后记录。每局一个键，只改写当前局，避免覆盖其他标签页的历史。
+// 进入小镇或开局后记录。每局一个键，只改写当前局，避免覆盖其他标签页的历史。
 const Trial = (() => {
-  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.7-t1';
+  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.8-t1';
   const placements = {revive:'复活', prop:'闯关道具', daily_prop:'挑战道具', double:'双倍金币'};
-  const formats = {level:'闯关', daily:'挑战',rush:'冲刺',rescue:'救援'};
+  const formats = {level:'闯关', daily:'挑战',rush:'冲刺',rescue:'救援',town:'小镇',errand:'委托'};
   const pad = n => String(n).padStart(2,'0');
   const dateKey = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
   const naturalDay = d => Date.parse(d+'T00:00:00Z') / 86400000;
@@ -304,6 +352,7 @@ const Trial = (() => {
         } catch { device = device || id(); unavailable = true; }
       }
       current = {id:id(),session,mode,level,puzzle,status:'playing',ms:0,events:[]};
+      if(mode==='town')current.status='visit';
       mark('start');
       sync();
     }
@@ -343,7 +392,7 @@ const Trial = (() => {
               if(!r || base+r.id!==key || !/^m[a-f0-9]{24}$/.test(r.id) ||
                  !/^m[a-f0-9]{24}$/.test(r.session) || !Object.hasOwn(formats,r.mode) ||
                  !Number.isSafeInteger(r.level) || r.level<1 || !Number.isFinite(r.ms) || r.ms<0 ||
-                 !(r.mode==='rush'?['playing','finished','left']:['playing','blocked','won','lost','left']).includes(r.status) ||
+                 !(r.mode==='town'?['visit']:r.mode==='rush'?['playing','finished','left']:['playing','blocked','won','lost','left']).includes(r.status) ||
                  !Array.isArray(r.events) || r.events[0]?.[2]!=='start' ||
                  !r.events.every(e => Array.isArray(e) && e.length===5 && typeof e[0]==='string' &&
                     /^\d{4}-\d\d-\d\d$/.test(e[1]) && typeof e[2]==='string' &&
@@ -398,10 +447,13 @@ const Trial = (() => {
     const ads = Object.fromEntries(Object.keys(placements).map(p=>[p,{offer:0,start:0,complete:0,cancel:0,grant:0}]));
     let inter=0, closed=0, shares=0,orders=0,grabs=0,rescued=0,chains=0,bestChain=0;
     let trips=0,allSaved=0,early=0,autoDepart=0,whistles=0,spared=0,swift=0;
+    const actions={town_view:0,town_build:0,town_pet:0,album_view:0,decision_shown:0,decision_continue:0,
+      rescue_retry:0,guest_new:0,errand_start:0,errand_complete:0};
     const rush={starts:0,finished:0,best:0,ms:0};
     for(const r of snapshot.runs){
       // 计时模式单独计纪录，不参与解谜通过率。
       for(const [,day,name,detail] of r.events){
+        if(Object.hasOwn(actions,name))actions[name]++;
         if(name==='order_hit')orders++;
         if(name==='rainbow')grabs++;
         if(name==='cat_rescue')rescued++;
@@ -416,6 +468,7 @@ const Trial = (() => {
         }
         if(name==='convoy'){chains++;bestChain=Math.max(bestChain,Number(detail)||0);}
       }
+      if(r.mode==='town')continue; // 逛小镇不计入解谜局数和开局留存
       if(r.mode==='rush'){
         sessions.add(r.session);rush.starts++;rush.ms+=Math.round(r.ms);
         if(r.status==='finished')rush.finished++;
@@ -451,7 +504,7 @@ const Trial = (() => {
       return naturalDay(snapshot.day)>target ? '未回访' : '待观察';
     }
     const rows = [...levels.values()].sort((a,b)=>a.mode===b.mode ? a.level-b.level : a.mode.localeCompare(b.mode));
-    return {rush,orders,grabs,rescued,chains,bestChain,trips,allSaved,early,autoDepart,whistles,spared,swift,total,levels:rows,ads,inter,closed,shares,first,days:days.size,sessions:sessions.size,
+    return {actions,rush,orders,grabs,rescued,chains,bestChain,trips,allSaved,early,autoDepart,whistles,spared,swift,total,levels:rows,ads,inter,closed,shares,first,days:days.size,sessions:sessions.size,
       d1:retention(1),d7:retention(7)};
   }
 
@@ -486,6 +539,9 @@ const Trial = (() => {
     for(const [label,count] of [['有猫通关',x.trips],['全员获救',x.allSaved],['主动发车',x.early],['槽满保底',x.autoDepart],['场内余车至少四辆',x.spared],['使用救援哨',x.whistles],['快救达成',x.swift]]){
       overview(label,count,'次');
     }
+    for(const [key,title] of Object.entries({town_view:'进入小镇',town_build:'建造',town_pet:'抚摸',album_view:'打开相册',
+      decision_shown:'出现发车选择',decision_continue:'选择后继续操作',rescue_retry:'主动补救开局',guest_new:'新居民入住',
+      errand_start:'每日委托开局',errand_complete:'完成每日委托'}))overview(title,x.actions[key],'次');
     overview('完成订单',x.orders,'单');overview('彩虹爪使用',x.grabs,'次');
     overview('首次游玩',x.first); overview('活跃天数',x.days,'天'); overview('会话数',x.sessions,'次');
     overview('D1',x.d1); overview('D7',x.d7); overview('模拟分享成功',x.shares,'次');
@@ -733,6 +789,8 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('mlgc2_'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('mlgc2_'+k, JSON.stringify(v)); }catch(e){} },
 };
+// 从旧档首次读取后，将关卡、货币、建设和相册作为同一快照提交，保留旧键。
+const previous=store.get('progress08',null);
 const meta = {
   level: store.get('level', 1),
   rescue: store.get('rescue07',null)||store.get('rescue06',{})||{},
@@ -752,9 +810,22 @@ const meta = {
   town: store.get('town', {area:0, built:[]}),
   winStreak: store.get('winStreak', 0),
   seenLong: store.get('seenLong', false),
+  book:{arrivals:{},pets:{},days:{},spent:0,light:'auto'},
   adViews: 0, interstitials: 0, shares: 0,
 };
-function save(){ store.set('rescue07',meta.rescue); ['level','coins','inv','dex','dexClaimed','gift','sound','province','daily','streak','contrib','skins','tyDate','stars','town','winStreak','seenLong'].forEach(k => store.set(k, meta[k])); }
+if(previous?.rescue && previous?.town && previous?.book){
+  for(const k of ['rescue','stars','town','coins','book'])meta[k]=previous[k];
+}else{
+  // 四张换版棋盘保留勋章和星级，不跨地图比较步数与连锁纪录。
+  for(const n of [5,10,15,20])if(meta.rescue[n]){
+    delete meta.rescue[n].moves;delete meta.rescue[n].chain;
+  }
+}
+function save(){
+  const {rescue,stars,town,coins,book}=meta;
+  store.set('progress08',{rescue,stars,town,coins,book});
+  for(const k of ['level','inv','dex','dexClaimed','gift','sound','province','daily','streak','contrib','skins','tyDate','winStreak','seenLong'])store.set(k,meta[k]);
+}
 
 // 日期（本地时区）；调试时可用 mlgc.setToday('2026-12-01') 覆盖
 let todayOverride = '';
@@ -851,13 +922,13 @@ const TRIPS = [
    ]},
   {name:"灯塔围城", hint:"先救一只可发车，双猫全救冲三星", pets:[[2,"米粒",6],[4,"柚子",5]],
    board:[
-     "1< 1^ 0^ 0^ 0^ 3>",
+     "1< 1^ 4^ 0^ 0^ 1>",
      "3< 3<! 3<! 2^ 1> 0>",
-     "4^ 0< . 4v . 4>",
-     "1< 0< 0^ . 1v 2>",
-     "2< . 1^ 2> 3> 2v",
-     "4< 4v 0v 1> 1v 1>",
-     ". 3v 4v . 0v 2v"
+     "0< 4< . 4< . 4>",
+     "1< 0< 2^ . 3v 3>",
+     "0< . 1^ 2> 4> 2v",
+     "4< 0v 0v 1> 1v 1>",
+     ". 3v 2v . 0v 2v"
    ]},
   {name:"闪电假日", hint:"点左上角，试试一口气发走 12 辆", pets:[],
    board:[
@@ -898,14 +969,14 @@ const TRIPS = [
    ]},
   {name:"末班大巴", hint:"救出一只即可发车，接齐三只冲三星", pets:[[2,"小雪",6],[4,"芋圆",4],[6,"可乐",2]],
    board:[
-     "5< 4^ 0^ 2^ 1^ 2>",
+     "5< 4^ 0^ 2^ 4^ 2>",
      "1< 1<! 1<! 0<! 0<! 0<!",
-     "5^ . 5^ 0< 1^ 0>",
-     "4< 5< 3^k 2| 2> 4>",
-     "1< 3^? . 0<l 5v 3>",
-     "4< 1v 3= 4v 4v? 2>",
-     "2< 3v . 0> 3> 0v",
-     "5v . 1v . . 1v"
+     "5< . 5< 5< 1> 1>",
+     "0< 5< 3^k 1| 1> 4>",
+     "2< 3^? . 0<l 5v 3>",
+     "4< 1v 3= 0v 0v? 2>",
+     "2< 3v . 2v 3> 4v",
+     "0v . 4v . . 1v"
    ]},
   {name:"落日飞车", hint:"左上角领头，十五连发送你一枚救援哨", pets:[[4,"西柚",0]],
    board:[
@@ -946,14 +1017,14 @@ const TRIPS = [
    ]},
   {name:"星灯大桥", hint:"两辆长巴，三条路线，先从哪条开始？", pets:[[2,"豆花",6],[4,"茉莉",3],[6,"阿福",0]],
    board:[
-     "3< 2^ 1^ 1^ 0^ 0>",
-     "1< 3^ 1^? 0^ 5> 1>",
-     "0< 0<b # . 3| 1>",
-     "4< 2^ 1^ 0<k 4> 3>",
-     "1< 2< . 3^l 0v 0>",
-     "5< 4^? 5= 5v 5v? 5>",
-     "2< 2v . 2>b # 4>",
-     "4v 1v . 0v 3v 4v"
+     "4< 2^ 5^ 3^ 0^ 0>",
+     "3< 3^ 1^? 0^ 5> 3>",
+     "0< 0<b # . 1> 1>",
+     "5< 4^ 1^ 0<k 2> 3>",
+     "1< 2< . 3<l 0v 2>",
+     "5< 4^? 4= 5v 4v? 1>",
+     "0< 2v . 5>b # 4>",
+     "2v 1v . 0v 1v 1v"
    ]},
   {name:"追浪假期", hint:"从右下角引燃九连发", pets:[[1,"可颂",5]],
    board:[
@@ -997,14 +1068,14 @@ const TRIPS = [
    ]},
   {name:"繁星归港", hint:"接齐三位乘客，点亮最后一座灯塔", pets:[[2,"流星",5],[4,"月饼",6],[6,"晚安",4]],
    board:[
-     "0< 4^ 1^ 3^ 2^ 6>",
+     "4< 4^ 1^ 3^ 2^ 0>",
      "1< 1<! 1<! 2<! 2<! 2<!",
-     "0< 1<b # 6^ 0^? 6>",
-     "4< 3< 3^k 5| 6> 3>",
-     "5^ 2^? 5=l . 1v 0>",
-     "4< 4< 2^ . 0v? 5>",
-     "5< 4v . 6>b # 3>",
-     "5v 0v 4v . 3v 6v"
+     "0< 0<b # 4> 0> 6>",
+     "3< 3< 3^k 5| 6> 6>",
+     "4^ 2^? 0=l . 1v 5>",
+     "4< 0< 3^ . 1v? 5>",
+     "5< 4v . 6>b # 6>",
+     "5v 3v 5v . 2v 6v"
    ]}
 ];
 
@@ -1111,7 +1182,7 @@ function updateLanes(){
     lane.safe=true;lane.at=performance.now();
     const y=L.by+(lane.row+.5)*L.cell;
     burst(31,y,'#ffce35',14);
-    trial.mark('cat_rescue',lane.name);
+    trial.mark(S.job?'errand_board':'cat_rescue',lane.name);
     for(let i=0;i<3;i++)beep([622,830,988][i],.19,'triangle',.07,i*.10);
   }
 }
@@ -1183,6 +1254,11 @@ function recordTrip(){
   const bonus=before?0:(S.cfg.boss?60:20);
   const guests=S.trip.pets.filter(([row])=>S.lanes.some(l=>l.row===row&&l.safe));
   const all=[...new Set([...savedGuests(n),...guests].map(p=>p[1]))];
+  const newcomers=guests.filter(p=>!savedGuests(n).some(old=>old[1]===p[1]));
+  for(const [,name] of newcomers){
+    meta.book.arrivals[name]=today();
+    trial.mark('guest_new',name);
+  }
   const partial=canDepart(),left=S.cars.filter(c=>c.state==='grid').length;
   const best=before?.guests?before:{};
   const swift=!!guests.length&&!partial&&left>=4;
@@ -1190,7 +1266,8 @@ function recordTrip(){
   meta.rescue[n]={stars:Math.max(before?.stars||0,stars),guests:all,swift:swift||!!best.swift,
     moves:partial?(best.moves??null):Math.min(best.moves??Infinity,S.moves),
     chain:Math.max(best.chain||0,S.longest)};
-  S.receipt={gain,bonus,stars,guests,partial,left,swift};
+  const extra=newcomers.length+(swift&&!best.swift?3:0);
+  S.receipt={gain,bonus,stars,guests,partial,left,swift,extra,newcomers};
   meta.stars+=gain;meta.coins+=bonus;save();
   trial.mark('trip_moves',String(S.moves));
   if(S.lanes.length){
@@ -1200,27 +1277,40 @@ function recordTrip(){
   }
   if(!before)trial.mark('trip_first',String(n));
 }
+function missingGuests(n){
+  const names=new Set(savedGuests(n).map(p=>p[1]));
+  return TRIPS[n-1].pets.filter(p=>!names.has(p[1]));
+}
+function startRescue(n,source){
+  const retry=!!meta.rescue[n]&&missingGuests(n).length>0;
+  newGame(n,'rescue');
+  trial.mark('rescue_source',source);
+  if(retry&&source!=='restart')trial.mark('rescue_retry',source);
+}
 function showTripWin(){
-  const n=S.level,{gain,bonus,stars,guests,partial,left,swift}=S.receipt;
+  const n=S.level,{gain,bonus,stars,guests,partial,left,swift,extra,newcomers}=S.receipt;
+  const names=list=>list.map(p=>p[1]).join('、');
+  const waiting=names(missingGuests(n));
   const title=partial?'先送一程':n===TRIPS.length?'繁星归港！':n===10?'末班车满员！':guests.length?'平安到家！':'闪电车队，出发！';
-  const label=partial?(S.departure==='full'?'槽满自动发车，已上车的猫都安全了':'已安全发车，再来一次可以救齐') :
-    guests.length?(left?'还有 '+left+' 辆车留在车场，你已救齐本站乘客！':'本站乘客已全部到家！'):'四排车队全部出发！';
+  const status=partial?(S.departure==='full'?'槽满自动发车':'已安全发车')+' · '+(waiting?waiting+'还在等你':'本站居民已到齐，可挑战一局全救'):
+    !guests.length?'四排车队全部出发！':swift?'★ 快救达成 · 场内还剩 '+left+' 辆':'试试少移 '+(4-left)+' 辆车，冲快救章';
   openDialog(`<div class="eyebrow">救援队 · 第 ${n} 站 · ${S.trip.name}</div>
     <div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}">★</span>`).join('')}</div>
     <h2>${title}</h2>
-    ${guests.length?`<div class="crew">${crewFaces(guests)}</div><p>${guests.map(p=>p[1]).join('、')} 已入住小镇</p>`:''}
+    ${guests.length?`<div class="crew">${crewFaces(guests)}</div><p>${newcomers.length?names(newcomers)+' 入住小镇':names(guests)+' 回家啦'}</p>`:''}
     <div class="resResult"><b>手动 ${S.moves} 步</b><b>最长 ${S.longest} 辆连发</b></div>
-    ${swift?'<div class="swift">★ 获得快救章 · 场内还剩 '+left+' 辆</div>':'<p>'+label+'</p>'}
-    <p class="mini">${bonus?'首次通关　'+COIN+' +'+bonus+'　':''}${gain?'星星 +'+gain:'本站最高 '+meta.rescue[n].stars+' 星'}</p>
+    <div class="swift">${status}</div>
+    <p class="mini">${bonus?'首通 '+COIN+' +'+bonus+'　':''}${gain?'星星 +'+gain:'本站最高 '+meta.rescue[n].stars+' 星'}${extra?'　建设星 +'+extra:''}</p>
     <button class="btn primary" id="tripNext">${n<TRIPS.length?'下一站 · '+TRIPS[n].name:'查看救援地图'}</button>
-    <button class="btn ghost" id="tripReplay">${partial?'再来一次 · 救齐本站':'再玩一次'}</button>
-    <button class="btn ghost" id="tripHome">返回海港</button>`);
+    ${guests.length?`<button class="btn ad" id="tripTown">去小镇看${(newcomers[0]||guests[0])[1]}</button>`:''}
+    <div class="tripActions"><button class="btn ghost" id="tripReplay">${waiting?'回去接'+waiting:partial?'一局救齐':'再玩一次'}</button>
+    <button class="btn ghost" id="tripHome">返回海港</button></div>`);
   portraits();
-  $('#tripNext').onclick=()=>n<TRIPS.length?newGame(n+1,'rescue'):showMap(1);
-  $('#tripReplay').onclick=()=>newGame(n,'rescue');
+  $('#tripNext').onclick=()=>n<TRIPS.length?startRescue(n+1,'next'):showMap(1);
+  $('#tripReplay').onclick=()=>startRescue(n,'result');
+  if($('#tripTown'))$('#tripTown').onclick=()=>showTown(showTripWin,(newcomers[0]||guests[0])[1]);
   $('#tripHome').onclick=showHome;
 }
-
 
 function crewFaces(crew){
   return crew.map(([,name,color])=>`<canvas width="88" height="88" class="face" data-color="${color}" aria-label="${name}" title="${name}"></canvas>`).join('');
@@ -1237,7 +1327,7 @@ function showMap(page){
   const next=nextStop(),crew=residents();
   const part=page===0||page===1?page:Number(next>10);
   const rows=TRIPS.slice(part*10,part*10+10).map((t,i)=>{
-    const n=i+1+part*10,r=meta.rescue[n],available=n<=next;
+    const n=i+1+part*10,r=meta.rescue[n],available=!!r||n<=next;
     const missing=t.pets.length-savedGuests(n).length;
     const sub=r?('★'.repeat(r.stars)+(r.swift?' · 快救':missing?' · 待救 '+missing:r.moves?' · '+r.moves+' 步':' · 已通关')):available?'出发':('第 '+(n-1)+' 站后解锁');
     return `<button class="stop ${next===n?'here':''}" id="stop${n}" ${available?'':'disabled'}>
@@ -1251,7 +1341,7 @@ function showMap(page){
     <p class="mini">${next>TRIPS.length?'全线通车！重玩可补星、接回落单的小猫。':'多猫站救到一只可提前发车，救齐有机会拿三星。'}</p>
     <button class="btn ghost" id="mapHome">返回海港</button>`);
   $('#day').onclick=()=>showMap(0);$('#dusk').onclick=()=>showMap(1);
-  TRIPS.forEach((_,i)=>{if(i<next&&$('#stop'+(i+1)))$('#stop'+(i+1)).onclick=()=>newGame(i+1,'rescue');});
+  TRIPS.forEach((_,i)=>{if((i<next||meta.rescue[i+1])&&$('#stop'+(i+1)))$('#stop'+(i+1)).onclick=()=>startRescue(i+1,'map');});
   $('#mapHome').onclick=showHome;
 }
 function showMore(){
@@ -1399,7 +1489,7 @@ function tripHeader(y,k){
   label(S.over&&S.receipt?'任务完成':p?(o?'黄道剩 '+p+' 辆':'剩 '+p+' 辆'):'任务完成',227,y-8*k,12,navy);
   box(176,y+5*k,102,7*k,5,'#c7ddde');
   if(p<total)box(176,y+5*k,102*(1-p/total),7*k,5,'#1fb697');
-  if(o&&S.level>1){
+  if(o&&S.level>1&&!S.job){
     const left=S.cars.filter(c=>c.state==='grid').length,ok=left>=4,cy=124*k;
     const tint=ok?navy:'#6b4a56';
     box(80,cy-12*k,230,24*k,12,ok?'#fff6cf':'#ffffffaa');
@@ -1416,11 +1506,16 @@ function tripHint(){
   if(S.aim)return '点槽位里的车，抓走同色三辆';
   if(S.over)return '';
   if(S.rolling)return S.train>=6&&S.lanes.length?'六连发！救援哨充能完成':'闪电车正在跟随出发';
-  if(canDepart())return S.slots.length>=5?'槽满会自动发车，先凑同色再救下一只':'可点右上角先发车，或救齐乘客冲三星';
+  if(canDepart()){
+    const next=S.lanes.find(l=>!l.safe);
+    const count=S.cars.filter(c=>c.state==='grid'&&c.fy===next.row).length;
+    return S.slots.length>=5?'槽满会自动发车，先凑同色再救'+next.name:next.name+'前面还有 '+count+' 辆 · 可先送已上车的猫回家';
+  }
   if(S.level===1)return S.grid[0]?'点左上角橘车，试试三连发':'只移开黄道上的车，泡芙就能上车';
   if(S.slots.length===S.cap-1&&S.cars.some(c=>c.bolt&&c.state==='grid'&&!blockerOf(c).car))return '仅剩一格，闪电车暂停，先凑三消';
   if(S.slots.length>=S.cap-2)return '还剩 '+(S.cap-S.slots.length)+' 格，先凑三辆同色';
   if(S.ready&&S.cars.some(canLift))return '点上方救援哨，免费吊走一辆黄道车';
+  if(S.job&&S.moves<2)return '帮'+S.job.from+'接到'+S.job.guest+'，完成今日委托';
   if(S.moves<2&&!S.matches)return S.trip.hint;
   if(S.charge===2&&S.slots.length>=4)return '彩虹爪就绪！点爪印，再点槽里的车';
   if(S.level===6)return '点一辆领头车，闪电车会自动跟上';
@@ -1494,7 +1589,7 @@ let press = null; // 长按预览
 // mode: 'rescue' 救援，'level' 经典闯关，'daily' 每日挑战，'rush' 冲刺（level 表示波次）
 function prepareBoard(level, mode){
   const daily = mode === 'daily';
-  const {cfg,cars}=mode==='rescue'?routeBoard(level):daily ? genDaily(today(),level) : mode==='rush' ? rushBoard(level) :
+  const {cfg,cars}=(mode==='rescue'||mode==='errand')?routeBoard(level):daily ? genDaily(today(),level) : mode==='rush' ? rushBoard(level) :
       level===1 ? firstHarbor() : genLevel(level);
   const grid = new Array(cfg.cols*cfg.rows).fill(null);
   S = {level, mode, cfg, grid, cars:[], slots:[], buffer:[], buses:[], particles:[], floats:[],
@@ -1527,15 +1622,21 @@ function prepareBoard(level, mode){
 }
 
 // 首页只画预览，不触发开局、道具礼包或养成技能。
-function newGame(level, mode='level'){
+function newGame(level, mode='level',job=null){
   trial.leave('switch');
   if(mode!=='rush')race=null;
   if(S){S.waiting=null;S.rolling=false;}
   home=false;closeDialog();
   clearTimeout(toastTimer);$('#toast').classList.remove('show');
   prepareBoard(level,mode);
-  trial.start(mode,level,mode==='daily'?today():'');
-  trial.mark('edition','rescue-0.7');
+  S.job=job;
+  trial.start(mode,level,job?.date||(mode==='daily'?today():''));
+  trial.mark('edition','rescue-0.8');
+  if(job){
+    const passenger=S.lanes[0];
+    passenger.name=job.guest;passenger.color=job.color;
+    trial.mark('errand_start',job.from);
+  }
   if(mode==='level'){
     if(!meta.gift){
       meta.gift=true;
@@ -1870,7 +1971,7 @@ function drawHome(now){
   seashore(horizon,road,now);
   coach(189,road-32*k,1.02*k,now);
   logo(195,top+110*k,Math.min(1.035,.38+.62*k),now);
-  for(const [x,w,amount,type] of [[18,85,meta.coins,0],[113,74,meta.stars,1]]){
+  for(const [x,w,amount,type] of [[18,85,meta.coins,0],[113,74,townFunds(),1]]){
     box(x,top-14,w,29,15,'#fffef2',navy,2.3);
     if(!type)coin(x+13,top,1.12);else star(x+13,top,16,'#ffdf47',navy,2.1);
     label(String(amount),x+w/2+11,top-.8,16,navy,900,'center',null,0,w-34);
@@ -1887,7 +1988,7 @@ function drawHome(now){
   box(240,start+startH/2-15,86,31,16,'#c84028a0');
   label(stop>TRIPS.length?'全线通车':'第 '+stop+' 站',283,start+startH/2-1,15,'#fff9d0',800,'center',null,0,74);
   const sy=second+32*k;
-  for(const [x,icon,title,sub,bg,edge] of [[31,'town','猫咪小镇',residents().length+' / '+crewTotal+' 只入住','#38caba','#138987'],[202,'daily','每日挑战',meta.daily.cleared?'今日已通关':'第 '+meta.daily.stage+' / 2 关','#649ef1','#4268b9']]){
+  for(const [x,icon,title,sub,bg,edge] of [[31,'town','猫咪小镇',residents().length&&!meta.book.days[today()]?'有新委托 ›':residents().length+' / '+crewTotal+' 只入住','#38caba','#138987'],[202,'daily','每日挑战',meta.daily.cleared?'今日已通关':'第 '+meta.daily.stage+' / 2 关','#649ef1','#4268b9']]){
     chip(x,second,157,64*k,19,bg,edge);
     badgeArt(icon,x+30,sy,.99);
     label(title,x+99,sy-10*k,17,'#fffef7',900,'center',edge,1.8);
@@ -1909,7 +2010,7 @@ function drawHome(now){
     });
     label(name,x,nav+42*k,14,navy);
   }
-  if(townNext()&&meta.stars>=townNext().cost)dot(172,second+6*k,6,'#ff5d47',milk,2);
+  if(townNext()&&townFunds()>=townNext().cost)dot(172,second+6*k,6,'#ff5d47',milk,2);
   const total=TRIPS.length,won=TRIPS.filter((_,i)=>meta.rescue[i+1]?.stars).length;
   const y=H-24*k;
   label(won===total?'全线通车':stop>10?'星光港':'晴空湾',61,y-1,12,'#385365');
@@ -2034,7 +2135,7 @@ function drawHeader(now){
     }
     label('×'+Math.max(1,race.combo),297,t-1,19,'#923e28',900,'center','#fff7cc',3);
   }else{
-    label(daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+(S.trip?.name||station(S.level)),S.lanes.length?145:162,t-1,18,navy,900,'center',null,0,S.lanes.length?166:187);
+    label(S.job?S.job.from+'的委托':daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+(S.trip?.name||station(S.level)),S.lanes.length?145:162,t-1,18,navy,900,'center',null,0,S.lanes.length?166:187);
     if(S.hasConvoy)drawWhistle(t,k);
     else{coin(274,t,.93);label(meta.coins,310,t-1,15,navy,800,'center',null,0,44);}
   }
@@ -2285,11 +2386,11 @@ function rushIntro(){
 }
 function rules(back){
   if(home||S.trip){
-    openDialog(`<div class="eyebrow">猫咪救援队 · v0.7</div><h2>帮小猫赶上巴士</h2>
+    openDialog(`<div class="eyebrow">猫咪小镇 · v0.8</div><h2>帮小猫赶上巴士</h2>
       <div class="guide"><b>01　给小猫让路</b><br>黄道空了，小猫就能上车。多猫站救到一只即可点「先发车」，槽满也会自动护送。救齐才能冲三星。全救时场内还剩至少四辆车即得快救章。第六站是清场奖励站。<br><br>
       <b>02　看箭头出车</b><br>长按看路线，三辆同色消除。最后一格凑齐三辆也安全。双箭头可选车头，长巴占两格，入槽只算一辆。钥匙车开锁，问号车出口通畅时显色。<br><br>
       <b>03　六连发赢救援哨</b><br>闪电车会跟车，最后一格只在能三消时跟随。一次连发六辆后，点上方救援哨再点黄道车，可隔空移至临时区。<br><br>
-      <b>04　彩虹爪</b><br>三消两次且槽内有至少四辆车时，点彩虹爪再点槽内的车。哨和爪每局各限一次，不降星，锁车和雾车不可选。下方四种道具各免费一次，使用后最多两星，复活后一星。</div>
+      <b>04　彩虹爪</b><br>三消两次且槽内有至少四辆车时，点彩虹爪再点槽内的车。哨和爪每局各限一次，不降星，锁车和雾车不可选。下方四种道具各免费一次，使用后最多两星，复活后一星。<br><br><b>05　猫咪小镇</b><br>新居民 +1 建设星，首次快救 +3，完成每日委托 +2。点居民和它玩，在相册找还没回家的伙伴。</div>
       <button class="btn primary" id="gotIt">知道了</button>`);
     $('#gotIt').onclick=back;return;
   }
@@ -2400,14 +2501,23 @@ function remaining(){ return BoardRules.remaining(S); }
 function checkEnd(){
   if(S.over) return;
   // 多猫站已接到的乘客保底。手动发车和槽满自动发车分开统计。
+  if(S.decision&&!S.decision.continued&&S.moves>S.decision.moves){
+    S.decision.continued=true;trial.mark('decision_continue');
+  }
   if(canDepart()&&S.slots.length>=S.cap)S.departure='full';
   const result = rescueComplete()||S.departure?'won':BoardRules.result(S);
-  if(result==='playing') return;
+  if(result==='playing'){
+    if(canDepart()&&!S.decision){
+      S.decision={moves:S.moves};
+      trial.mark('decision_shown',String(S.moves));
+    }
+    return;
+  }
   const board=S, win=result==='won';
   board.over=true;board.aim=false;board.pickup=false;
   if(board.mode==='rush'){advanceRush(win);return;}
-  if(win&&S.trip){board.endedAt=performance.now();recordTrip();}
-  if(win) trial.win(board.mode==='level'||S.trip ? levelStars() : null);
+  if(win&&S.trip){board.endedAt=performance.now();if(board.job)recordErrand();else recordTrip();}
+  if(win) trial.win(!board.job&&(board.mode==='level'||S.trip) ? levelStars() : null);
   else trial.fail(remaining());
   // 立即落盘，等巴士动画结束再显示。已离开或切关时，旧回调不能结算新棋盘。
   setTimeout(()=>{
@@ -2548,15 +2658,17 @@ function openDialog(html){
   stopClock();
   $('#pad').hidden=true;
   trial.setModal(true);
+  village=null;dialog.classList.remove('town-panel');
   dialog.classList.remove('trial-panel');
   dialog.innerHTML = html; dialog.scrollTop=0; mask.hidden = false; press = null;
 }
 function closeDialog(){
-  mask.hidden=true;dialog.innerHTML='';$('#pad').hidden=false;
+  village=null;mask.hidden=true;dialog.innerHTML='';$('#pad').hidden=false;
   trial.setModal(!!(!home&&S?.rolling));resumeClock();resumeConvoy();
 }
 function showWin(){
   sfx.win();
+  if(S.job)return showErrandWin();
   if(S.trip)return showTripWin();
   if(S.mode === 'daily') return S.level === 1 ? showDailyWarmupWin() : showDailyWin();
   showLevelWin();
@@ -2574,7 +2686,8 @@ function breakStreak(){
 }
 function restartCurrent(){
   trial.leave('restart');
-  if(S.trip)return newGame(S.level,'rescue');
+  if(S.job)return newGame(S.level,'errand',S.job);
+  if(S.trip)return startRescue(S.level,'restart');
   closeDialog();
   if(S.mode === 'daily'){
     if(S.level === 2){ meta.daily.attempts++; save(); }
@@ -2737,7 +2850,8 @@ function showTrial(){
         <div class="t-meter">${[t.won,t.lost,t.left].map(n=>`<i style="width:${100*n/(t.starts||1)}%"></i>`).join('')}</div>
         <div class="t-kpis">${group(t.starts,'开局')}${group(t.won,'通关')}${group(t.lost,'终败')}${group(t.left,'中断')}${group(t.revives,'复活')}</div>
       </div>
-      <div class="t-note">v0.7 有猫通关 ${x.trips} 局 · 全救 ${x.allSaved} · 快救 ${x.swift}<br>主动发车 ${x.early} · 槽满保底 ${x.autoDepart} · 救援哨 ${x.whistles}<br>猫咪上车 ${x.rescued} 次 · 连锁 ${x.chains} 次 · 最长 ${x.bestChain} 辆<br>完成 ${x.orders} 单 · 彩虹爪 ${x.grabs} 次<br>冲刺 ${x.rush.starts} 局 · 最高 ${x.rush.best} 分，单独计分。</div>
+      <div class="t-note">救援线累计通关 ${x.trips} 局 · 全救 ${x.allSaved} · 快救 ${x.swift}<br>主动发车 ${x.early} · 槽满保底 ${x.autoDepart} · 救援哨 ${x.whistles}<br>猫咪上车 ${x.rescued} 次 · 连锁 ${x.chains} 次 · 最长 ${x.bestChain} 辆<br>完成 ${x.orders} 单 · 彩虹爪 ${x.grabs} 次<br>冲刺 ${x.rush.starts} 局 · 最高 ${x.rush.best} 分，单独计分。</div>
+      <div class="t-note">逛小镇 ${x.actions.town_view} 次 · 抚摸 ${x.actions.town_pet} 次 · 建造 ${x.actions.town_build} 次<br>出现发车选择 ${x.actions.decision_shown} 局 · 继续操作 ${x.actions.decision_continue} 局 · 补救 ${x.actions.rescue_retry} 局<br>每日委托完成 ${x.actions.errand_complete} 次 / 开局 ${x.actions.errand_start} 次</div>
       <div class="t-line"><h3>关卡表现</h3><small>通关局数 ÷ 开局数</small></div>
       ${levelRows ? `<table><thead><tr><th>关卡</th><th>开局</th><th>通关</th><th>终败</th><th>槽满</th><th>通过率</th></tr></thead><tbody>${levelRows}</tbody></table>`
         : '<div class="t-empty">开始闯关或挑战后，这里会显示每关成绩。</div>'}
@@ -2798,9 +2912,9 @@ function showLevelWin(){
   const reward = Math.round(base * mult);
   meta.coins += reward; meta.stars += stars; meta.level = S.level + 1; save();
   const nxt = townNext();
-  const townLine = !nxt ? '' : meta.stars >= nxt.cost
+  const townLine = !nxt ? '' : townFunds() >= nxt.cost
     ? `<div class="hint ok">🏘️ 星星够了，可以建造 ${nxt.icon} ${nxt.name}！</div>`
-    : `<div class="hint">🏘️ 再攒 ⭐${nxt.cost - meta.stars} 就能建造 ${nxt.icon} ${nxt.name}</div>`;
+    : `<div class="hint">🏘️ 再攒 ⭐${nxt.cost - townFunds()} 就能建造 ${nxt.icon} ${nxt.name}</div>`;
   const starTip=stars===3?'完美抵达':stars===2?'不用道具可得 3 星':'不复活可得 2 星';
   openDialog(`<div class="eyebrow">第 ${S.level} 站 · ${station(S.level)}</div><div class="stars">${[1,2,3].map(k => `<span class="${k <= stars ? 'on' : ''}">★</span>`).join('')}</div>
     <h2>全部到站啦！</h2>
@@ -2810,7 +2924,7 @@ function showLevelWin(){
     <button class="btn primary" id="next">下一站 · ${station(meta.level)}</button>
     <button class="btn ad" id="dbl">模拟视频再领 ${COIN} ${reward}</button>
     <button class="btn ghost" id="winHome">返回首页</button>
-    ${nxt && meta.stars >= nxt.cost ? '<button class="btn ghost" id="goTown">🏘️ 去小镇建造</button>' : ''}`);
+    ${nxt && townFunds() >= nxt.cost ? '<button class="btn ghost" id="goTown">🏘️ 去小镇建造</button>' : ''}`);
   offerReward($('#dbl'),'double',`再领 ${COIN} ${reward}`, () => { meta.coins += reward; save();  }, goNext, goNext);
   $('#next').onclick = goNext;
   $('#winHome').onclick = () => afterLevel(showHome);
@@ -2832,43 +2946,496 @@ function townNext(){
   const [icon, name, cost] = a.items[i];
   return {icon, name, cost};
 }
-function showTown(back=closeDialog){
-  const members=residents();
-  const crew=members.length?`<div class="townCrew"><div class="crew compact">${crewFaces(members)}</div><small>救援队带回了 ${members.length} 只猫咪 · ${members.map(c=>c[1]).join('、')}</small></div>`:'';
-  const a = TOWN[meta.town.area];
-  if(!a){
-    openDialog(`<div class="big">🏙️</div><h2>小镇全部建成！</h2>${crew}<p>新区域敬请期待</p><button class="btn ghost" id="tBack">返回</button>`);
-    portraits();$('#tBack').onclick = back; return;
+// 余下的建设星按现有收藏计算，旧档自动折算，重玩和补救不会重复发奖。
+function extraStars(){
+  const badges=TRIPS.filter((t,i)=>t.pets.length&&meta.rescue[i+1]?.swift).length;
+  return residents().length+3*badges+2*Object.keys(meta.book.days).length-meta.book.spent;
+}
+function townFunds(){return meta.stars+extraStars();}
+function construct(){
+  const item=townNext();
+  if(!item||townFunds()<item.cost)return;
+  const town=meta.town,region=TOWN[town.area],used=Math.min(extraStars(),item.cost);
+  meta.book.spent+=used;meta.stars-=item.cost-used;
+  town.built.push(town.built.length);
+  const complete=town.built.length===region.items.length;
+  if(complete){
+    meta.coins+=region.reward;town.area++;town.built=[];
   }
-  const built = meta.town.built.length, nxt = townNext();
-  const tiles = a.items.map(([icon, name, cost], i) => {
-    const done = i < built, isNext = i === built;
-    return `<div class="tile ${done ? 'done' : ''} ${isNext ? 'next' : ''}">
-      <span class="ti">${icon}</span><small>${done ? name : isNext ? `⭐${cost}` : '🔒'}</small></div>`;
-  }).join('');
-  openDialog(`<h2>🏘️ ${a.name}</h2><p>区域 ${meta.town.area + 1}/${TOWN.length} · 已建 ${built}/${a.items.length} · 建完奖励 ${COIN} ${a.reward}</p>
-    ${crew}
-    <div class="town" style="background:${a.bg}">${tiles}</div>
-    <p class="mini">闯关通关得 1–3 颗星：过关 1 星，不复活 2 星，不用道具也不复活 3 星</p>
-    <button class="btn primary" id="build" ${meta.stars >= nxt.cost ? '' : 'disabled'}>建造 ${nxt.icon} ${nxt.name}（⭐${nxt.cost}，现有 ⭐${meta.stars}）</button>
-    <button class="btn ghost" id="tBack">返回</button>`);
-  portraits();
-  $('#build').onclick = () => {
-    meta.stars -= nxt.cost; meta.town.built.push(built);
-    let msg = `🎉 ${nxt.name} 建好了！`;
-    if(meta.town.built.length >= a.items.length){
-      meta.coins += a.reward; meta.town = {area: meta.town.area + 1, built: []};
-      msg = `🎉 ${a.name} 全部建成！获得 ${COIN} ${a.reward}，解锁新区域`;
-    }
-    save();  sfx.win(); toast(msg, 2600);
-    showTown(back);
-    const t = dialog.querySelectorAll('.tile')[Math.min(built, a.items.length - 1)];
-    if(t && meta.town.built.length) t.classList.add('pop');
-  };
-  $('#tBack').onclick = back;
+  save();trial.mark('town_build',item.name);sfx.win();
+  return item.name+'建好啦！'+(complete?'区域建成，金币 +'+region.reward:'');
 }
 
-// ---------- 装扮（皮肤衣柜） ----------
+const TRAITS=[
+  ['贪吃','闻到了小鱼干的香味！','还想再吃一口，就一口。','今天的小鱼干，分你一半。'],
+  ['贪睡','再晒五分钟太阳……','呼噜，呼噜。','刚才梦见我们坐巴士去看海。'],
+  ['怕生','可以坐在你旁边吗？','耳朵也可以摸一下。','听见你的脚步，我就不怕了。'],
+  ['活泼','那只蝴蝶飞去哪里啦？','要一起去追蝴蝶吗？','我会翻跟头了，看我！'],
+  ['淘气','猜猜我把车票藏在哪了？','再来玩一次捉迷藏吧。','嘘，尾巴不许告密！'],
+  ['爱旅行','想去灯塔顶上看看。','海风里有一点咸咸的味道。','下次坐车，还给我留靠窗的位置吧。'],
+  ['小歌手','海浪正给我打拍子。','喵～喵喵～','今天这首歌，只唱给你听。']
+];
+const FAVORITES={泡芙:0,团子:1,米粒:2,柚子:3,可乐:4};
+const neighbors=TRIPS.flatMap((t,i)=>t.pets.map(([row,name,color],j)=>({
+  name,color,station:i+1,trait:FAVORITES[name]??((i*3+j+2)%TRAITS.length)
+})));
+function knows(p){return savedGuests(p.station).some(a=>a[1]===p.name);}
+const friends=()=>neighbors.filter(knows);
+const POSTCARDS=[
+  ['早餐搭档','泡芙','团子'],['灯塔之约','米粒','柚子'],['末班车合影','小雪','芋圆','可乐'],
+  ['桥头音乐会','豆花','茉莉','阿福'],['海边露营','荔枝','阿布','毛球'],['晚安，星光港','流星','月饼','晚安']
+];
+function groupMembers(group){return group.slice(1).map(name=>neighbors.find(p=>p.name===name));}
+const DECOR=['海风彩旗','花园风车','星光灯串'];
+// 每日委托沿用已验证的单猫棋盘。日期、委托人和乘客在开局时锁定。
+function townJob(){
+  const people=friends();
+  if(!people.length)return null;
+  const date=today(),seed=dayNumber(date),pool=[2,7,4,11,8,3,16,13];
+  const level=pool[seed%pool.length],from=people[seed%people.length].name;
+  const guest=['小桃','橘宝','七七','海盐','糯米','贝贝','小麦'][seed%7];
+  return {date,level,from,guest,color:seed%7};
+}
+function recordErrand(){
+  const {date}=S.job,days=meta.book.days;
+  const fresh=!days[date];
+  if(fresh){
+    days[date]=S.level;save();
+    trial.mark('errand_complete',date);
+  }
+  S.receipt={fresh,decor:fresh?DECOR[Object.keys(days).length-1]:null};
+}
+function showErrandWin(){
+  const {job,receipt}=S;
+  openDialog(`<div class="eyebrow">每日委托 · ${job.date}</div>
+    <div class="crew">${crewFaces([[0,job.guest,job.color]])}</div>
+    <h2>${job.guest}赶上巴士啦！</h2><p>${job.from}来信<br>“谢谢你，明天见！”</p>
+    <div class="swift">${receipt.fresh?'建设星 +2':'本日奖励已领取'}${receipt.decor?' · 解锁'+receipt.decor:''}</div>
+    <button id="errandBack" class="btn primary">回小镇看看</button>
+    <button id="jobHome" class="btn ghost">返回海港</button>`);
+  portraits();
+  $('#errandBack').onclick=()=>showTown(showHome,job.from);
+  $('#jobHome').onclick=showHome;
+}
+
+let village=null;
+const districts=TOWN.map(region=>region.name);
+function showTown(back=showHome,focus=''){
+  trial.start('town',1,today());trial.mark('edition','rescue-0.8');
+  trial.mark('town_view',home?'home':S.job?'errand':S.trip?'rescue':'classic');
+  const people=friends(),who=people.find(p=>p.name===focus)||people.at(-1);
+  const v={back,area:Math.min(2,meta.town.area),who,petAt:-5000};
+  renderTown(v);
+}
+function townLine(v,msg){
+  const p=v.who;
+  $('#tName').textContent=p?p.name+' · '+TRAITS[p.trait][0]:'第一位居民';
+  $('#tTalk').textContent=msg||(p?TRAITS[p.trait][1]:'去第一站接泡芙回家吧！');
+  $('#tPet').textContent=p?'摸一摸':'去救援';
+}
+function pet(v,p){
+  if(!p){startRescue(1,'town');return;}
+  v.who=p;v.petAt=performance.now();
+  const count=meta.book.pets[p.name]=(meta.book.pets[p.name]||0)+1;
+  save();trial.mark('town_pet',p.name);
+  const text=TRAITS[p.trait][1+(count===1?1:count===2?2:Math.floor(Math.random()*3))];
+  townLine(v,text);
+  beep(620,.13,'sine');beep(920,.15,'sine',.06,.08);
+  paintTown(v.petAt);
+}
+function onMission(v,job){
+  if(!job)return startRescue(1,'town');
+  if(job.date!==today())return renderTown(v);
+  if(meta.book.days[job.date])return;
+  newGame(job.level,'errand',job);
+}
+function renderTown(v,msg){
+  const people=friends(),town=meta.town,area=v.area,here=area===town.area;
+  const built=here?town.built.length:6;
+  const item=here?townNext():null,job=townJob(),done=!!meta.book.days[today()];
+  const days=Object.keys(meta.book.days).length;
+  const who=v.who;
+  // 不同分区展示不同的邻居，当前选中的猫一直跟随玩家。
+  const others=people.filter(p=>p!==who);
+  const offset=others.length?(area*5)%others.length:0;
+  v.actors=who?[who,...others.slice(offset),...others.slice(0,offset)].slice(0,6):[];
+  v.built=built;v.days=days;
+  const next=townNext();
+  const building=item?'建造'+item.name+' · ★'+item.cost:next?'去'+districts[town.area]:'全部建成 · 去救援';
+  const hour=new Date().getHours();
+  v.night=meta.book.light==='auto'?hour<6||hour>=18:meta.book.light==='moon';
+  const light=meta.book.light==='auto'?'自动':v.night?'夜晚':'白天';
+  openDialog(`<div class="townHead">
+      <button id="tBack" aria-label="返回">‹</button>
+      <div><b>${districts[area]}</b><small>建筑 ${built}/6　居民 ${people.length}/33</small></div>
+      <button id="tLight" aria-label="切换昼夜">${light}</button>
+      <button id="tAlbum">相册</button>
+    </div>
+    <div class="landscape"><canvas id="village" width="900" height="820" aria-label="小镇全景"></canvas>
+      ${v.actors.map((p,i)=>`<button id="actor${i}" aria-label="摸摸${p.name}" class="actor" style="left:${(i%3)*33.33}%;top:${i<3?37:73}%"></button>`).join('')}
+    </div>
+    <div class="districts">${['小镇','码头','温泉'].map((title,i)=>`<button id="district${i}" aria-pressed="${i===area}" ${i>town.area?'disabled':''}>${title} ${i>town.area?'· 未开放':i<town.area?'✓':built+'/6'}</button>`).join('')}</div>
+    <div class="townFoot">
+      <div class="townRow hello"><div><b id="tName"></b><span id="tTalk" aria-live="polite"></span></div><button id="tPet"></button></div>
+      <div class="townRow construction"><div><b>★ ${townFunds()} <small>可用</small></b><span>${item&&townFunds()<item.cost?'还差 '+(item.cost-townFunds())+' 星':item?'建完本区 +'+TOWN[area].reward+' 金币':next?'本区已建成':'欢迎回家'}</span></div>
+        <button id="build" ${item&&townFunds()<item.cost?'disabled':''}>${building}</button></div>
+      <div class="townRow mission"><div><b>${job?job.from+'的每日委托':'每日委托'}</b>
+        <span>${!job?'接回第一只猫咪后开启':done?'已完成 '+days+' 天 · 明天再来':`接${job.guest}上车 · +2 星${DECOR[days]?'和'+DECOR[days]:''}`}</span></div>
+        <button id="tJob" ${done?'disabled':''}>${!job?'去救援':done?'已完成':'出发 ›'}</button></div>
+      <div class="townTip">点猫咪互动　·　新居民 +1 星　·　首次快救 +3 星</div>
+    </div>`);
+  dialog.classList.add('town-panel');
+  village=v;v.canvas=$('#village');v.date=today();v.hour=hour;
+  townLine(v,msg);
+  $('#tBack').onclick=()=>{trial.leave('town');v.back();};
+  $('#tLight').onclick=()=>{
+    const cycle=hour<6||hour>=18?['auto','sun','moon']:['auto','moon','sun'];
+    meta.book.light=cycle[(cycle.indexOf(meta.book.light)+1)%cycle.length];
+    save();renderTown(v);
+  };
+  $('#tPet').onclick=()=>pet(v,v.who);
+  $('#tAlbum').onclick=()=>showAlbum(v);
+  v.actors.forEach((p,i)=>$('#actor'+i).onclick=()=>pet(v,p));
+  districts.forEach((_,i)=>$('#district'+i).onclick=()=>{
+    if(i<=town.area){v.area=i;renderTown(v);}
+  });
+  $('#build').onclick=()=>{
+    if(!next)return nextStop()>TRIPS.length?showMap():startRescue(nextStop(),'town');
+    if(!here){v.area=town.area;return renderTown(v);}
+    const message=construct();
+    if(message){v.builtAt=performance.now();renderTown(v,message);}
+  };
+  $('#tJob').onclick=()=>onMission(v,job);
+  paintTown(performance.now());
+}
+function showAlbum(v,page=0){
+  trial.mark('album_view',String(page));
+  const group=neighbors.slice(page*12,page*12+12);
+  const complete=POSTCARDS.filter(g=>groupMembers(g).every(knows));
+  openDialog(`<div class="eyebrow">猫咪小镇 · 居民手册</div><h2>到家相册 ${friends().length} / 33</h2>
+    <div class="albumGrid">${group.map((p,i)=>`<button id="resident${i}" class="${knows(p)?'':'waiting'}">
+      ${crewFaces([[0,p.name,p.color]])}<b>${p.name}</b><small>${knows(p)?TRAITS[p.trait][0]:'第 '+p.station+' 站'}</small></button>`).join('')}</div>
+    <div class="districts">${[1,2,3].map(i=>`<button id="album${i}" aria-pressed="${i===page+1}">第 ${i} 页</button>`).join('')}</div>
+    <button class="btn ad" id="photoList">纪念合影 · ${complete.length}/${POSTCARDS.length}</button>
+    <button class="btn ghost" id="albumBack">回小镇</button>`);
+  portraits();
+  $('#albumBack').onclick=()=>renderTown(v);
+  $('#photoList').onclick=()=>showPhotos(v,page);
+  for(let i=1;i<=3;i++)$('#album'+i).onclick=()=>showAlbum(v,i-1);
+  group.forEach((p,i)=>$('#resident'+i).onclick=()=>{
+    const ready=knows(p),open=!!meta.rescue[p.station]||p.station<=nextStop(),date=meta.book.arrivals[p.name];
+    const when=/^\d{4}-\d\d-\d\d$/.test(date)?date+' 入住':'老朋友 · 入住日期未记录';
+    openDialog(`<div class="eyebrow">第 ${p.station} 站 · ${TRIPS[p.station-1].name}</div>
+      <div class="crew">${crewFaces([[0,p.name,p.color]])}</div><h2>${p.name} · ${TRAITS[p.trait][0]}</h2>
+      <p>${ready?when+'<br>已被摸摸 '+Number(meta.book.pets[p.name]||0)+' 次':'还在车站等你'}</p>
+      <div class="guide">${TRAITS[p.trait][1]}</div>
+      <button id="meet" class="btn primary">${ready?'去找'+p.name:open?'接'+p.name+'回家':'先过第 '+nextStop()+' 站'}</button>
+      <button id="albumReturn" class="btn ghost">返回相册</button>`);
+    portraits();
+    $('#meet').onclick=()=>{
+      if(!ready)return startRescue(open?p.station:nextStop(),'album');
+      v.who=p;renderTown(v);
+    };
+    $('#albumReturn').onclick=()=>showAlbum(v,page);
+  });
+}
+function showPhotos(v,page){
+  openDialog(`<h2>小镇纪念照</h2><p>伙伴们都到家，就能留下合影。</p>
+    ${POSTCARDS.map((g,i)=>{
+      const missing=groupMembers(g).filter(p=>!knows(p));
+      return `<div class="memory">${missing.length?'':`<canvas id="photo${i}" width="600" height="234"></canvas>`}
+        <b>${g[0]}</b> · ${missing.length?'还差 '+missing.map(p=>p.name).join('、'):g.slice(1).join('、')}</div>`;
+    }).join('')}<button id="photoBack" class="btn ghost">返回相册</button>`);
+  POSTCARDS.forEach((g,i)=>{
+    const cv=$('#photo'+i);
+    if(cv)onCanvas(cv,2,()=>paintPhoto(groupMembers(g),i));
+  });
+  $('#photoBack').onclick=()=>showAlbum(v,page);
+}
+
+// 小镇与合影使用游戏原有的 Canvas 画笔。保存上下文，防止画面切换污染主棋盘。
+function onCanvas(cv,scale,draw){
+  const prev=ctx;ctx=cv.getContext('2d');
+  ctx.save();
+  try{ctx.setTransform(scale,0,0,scale,0,0);ctx.lineCap='round';ctx.lineJoin='round';draw();}
+  finally{ctx.restore();ctx=prev;}
+}
+function guestCat(p,x,y,k,t,petting){
+  const fur=['#ffab41','#a6c9f9','#fff3d8','#75d3ba','#b6a0f2','#ffda60','#fffdf4'][p.color];
+  const side=Math.cos(t*.8)>.1?1:-1,sleep=p.trait===1&&!petting;
+  const walk=!sleep&&!petting&&!lowMotion;
+  const step=walk?Math.sin(t*9)*Math.cos(t*.83):0;
+  const hop=petting?Math.abs(Math.sin(t*10))*6:Math.abs(step)*1.8;
+  const mood=petting?'happy':sleep||Math.cos(t*1.5)<-.99?'blink':p.trait===2?'worried':'';
+  group(x,y,k,0,()=>{
+    oval(0,1,23,5,'#23586c3b');
+    group(0,-hop,1,0,()=>{
+      const tail=[[side*10,-7],[side*26,-5,side*18,-18,side*26,-17+Math.sin(t*3)*5]];
+      line(tail,ink,8);line(tail,fur,4.2);
+      oval(0,-9,14,12,fur,ink,2);
+      oval(-1,-7,8,6,milk);
+      for(const a of [-1,1])oval(a*(7+step*1.6),-1+a*step*2,5,3,milk,ink,1.7);
+      box(-11,-16,22,5,2,['#ef6656','#4eabdf','#f492ab','#83c949','#af88f4','#f39235','#f95874'][p.trait],ink,1.3);
+      dot(0,-12,2.7,'#ffde57',ink,1);
+      cat(0,-27+Math.cos(t*3)*.9+(sleep?5:0),.56,p.color,mood,sleep?-.28:Math.sin(t*2)*.1);
+      if(p.trait===3||p.trait===6){
+        for(const a of [-1,1])oval(10+a*3,-39,3.8,3.1,'#f86c8a',navy,1);
+        dot(10,-39,2,'#ffde67',navy,1);
+      }
+      if(sleep)label('z Z',20,-44,12,navy,900,'center',milk,3);
+      if(p.trait===3&&!petting)group(26+Math.cos(t)*4,-40+Math.sin(t*1.6)*6,1,-.55,()=>{
+        for(const a of [-1,1])oval(a*3,0,2.7+Math.sin(t*10)*.9,4,'#fff3ae','#a87435',1);
+      });
+      if(p.trait===0&&!petting){
+        group(2,-13+Math.cos(t*5),.85,-.2,()=>{
+          oval(-2,0,9,4.3,'#6ed7de',ink,1.8);
+          path([[6,0],[12,-4],[12,4],[]],'#69ccd6',ink,1.6);
+          dot(-6,-1,1.3,ink);
+        });
+      }
+      if(p.trait===6&&!petting)label('♪',22,-42+Math.sin(t*3)*3,16,navy,900,'center',milk,2.4);
+      if(p.trait===4&&!petting)group(17,-8,.9,t,()=>{
+        dot(0,0,9,'#ff8596',navy,1.8);line([[-8,-4],[8,4]],milk,1.6);line([[-8,0],[5,6]],milk,1.6);
+      });
+      if(petting)path([[-1,-50],[-19,-61,-7,-68,0,-62],[7,-68,18,-60,-1,-50]],'#ff597a',milk,1.6);
+    });
+  });
+}
+function townSky(area,night,t){
+  const snow=area===2;
+  box(0,0,360,122,0,gradient(0,112,...(night?['#2a376c','#6d65aa','#f9a89f']:snow?['#83bbf2','#ffebd9']:['#65cfe8','#bdf6ed','#fff1ad'])));
+  const light=night?'#ffebbd':'#fff79c';
+  for(const r of [36,29,23])dot(282,34,r,night?'#ffefb51b':'#fffba534');
+  dot(282,34,18,light,'#fffadc',2);
+  if(night){
+    dot(288,28,14,'#514f91');
+    for(let i=0;i<22;i++)star((i*137+8)%357,(i*79+9)%63,1.6+Math.sin(t*2+i),milk,null,0,4);
+  }
+  for(let i=0;i<4;i++)cloud(i*111+6+Math.cos(i+t*.2)*15,25+(i*25)%39,.56+(.29*i)% .4,night?'#c8b5e064':'#fffdf1db');
+  for(let i=0;i<7;i++){
+    const x=i*67-16,y=44+((i*37)%31);
+    if(snow){
+      path([[x-59,99],[x,y-20],[x+63,99],[]],night?'#455787':'#8babd2');
+      path([[x-24,y+11],[x,y-20],[x+23,y+10],[x+9,y+4],[x,y+13],[x-10,y+5],[]],'#fffdf4');
+    }else oval(x,y+31,52,32,night?'#465989':'#70bcae');
+  }
+  box(0,75,360,80,0,gradient(75,140,...(night?['#487bab','#4881aa']:['#38bfce','#86e6de'])));
+  for(let i=0;i<46;i++){
+    const x=i*79%358+Math.sin(t+i)*4,y=79+i*91%42;
+    box(x,y,5+(i*31%15),1.5,1,i%3===0?'#ffec9ac7':'#fffdf480');
+  }
+  if(!snow)lighthouse(49,79,.65);
+  group(175+35*Math.sin(t*.17),86+Math.sin(t)*1.5,.69,0,()=>{
+    path([[-17,-5],[16,-5],[10,2],[-13,2],[]],'#ef7358','#264766',1.4);
+    line([[0,-6],[0,-32]],navy,1.6);path([[2,-30],[2,-9],[15,-9],[]],milk);
+    path([[-3,-26],[-14,-10],[-3,-10],[]],'#ffe184');
+  });
+}
+function gardenTree(x,y,k,snow){
+  group(x,y,k,0,()=>{
+    oval(0,0,16,4,'#24604835');
+    box(-3,-25,6,27,3,'#bf754b','#724b36',1.6);
+    if(snow){
+      for(let j=0;j<3;j++){
+        const w=18-j*3,h=-11-j*13;
+        path([[-w,h],[0,h-24],[w,h],[0,h+4],[]],'#558d92','#336579',1.7);
+        path([[-w+4,h-4],[0,h-24],[w-4,h-4],[0,h-9],[]],'#fffcf6');
+      }
+    }else{
+      for(const [dx,dy,r] of [[0,-23,18],[-10,-27,12],[9,-29,13],[0,-40,14]])dot(dx,dy,r,'#4fa968','#287659',1.5);
+      for(const [dx,dy,r] of [[0,-23,16],[-10,-27,11],[9,-29,12],[0,-40,13]])dot(dx,dy,r,'#75c759');
+      oval(-5,-45,7,4,'#b7e575');dot(10,-29,4,'#ff845a','#af603c',1.3);dot(-12,-24,3,'#ffe876');
+    }
+  });
+}
+function cottage(id,night){
+  const outline='#293f55',windowColor=night?'#ffe583':'#97e0e3';
+  const roof=['#ff7550','#43b9bd','#8490ea','#fa7796','#88c44a','#eeae53'][id%6];
+  const edge=['#b74637','#157c86','#5358aa','#be3760','#46863e','#ae6938'][id%6];
+  if(id===5||id===12){
+    oval(0,-5,37,9,'#e7bc88',outline,2);
+    oval(0,-10,37,9,id===5?'#56d1ef':'#9de6d7',outline,2);
+    if(id===5){
+      box(-5,-35,10,25,3,milk,outline,2);
+      oval(0,-34,20,5,'#f7d4a1',outline,2);
+      for(const a of [-1,1]){
+        line([[0,-36],[a*15,-66,a*27,-20]],'#7dd8f2',4);
+        line([[0,-36],[a*15,-66,a*27,-20]],milk,1.4);
+      }
+      star(0,-50,9,'#ffcc43',outline,1.7);
+    }else{
+      for(const a of [-1,0,1])line([[a*16,-16],[a*16-10,-24,a*16+10,-31,a*16,-43]],'#fffdfa',3);
+      for(let j=0;j<5;j++)oval((j-2)*14,-5,8,5,'#97a8be',outline,1.5);
+    }
+  }else if(id===4||id===9){
+    for(const a of [-1,1])box(a*20-4,-42,8,42,2,'#c48757',outline,2);
+    box(-33,-19,66,7,3,'#eaaf77',outline,2);
+    if(id===4){
+      box(-17,-62,34,42,4,'#fed685',outline,2);
+      dot(0,-41,11,'#a66047',outline,2);
+      box(-29,-65,58,8,4,'#ff7f65',outline,2);
+      line([[24,-57],[24,-39]],outline,2);dot(24,-35,6,'#ffcd48',outline,1.5);
+    }else{
+      line([[-14,-20],[17,-63,38,-43]],outline,3);
+      line([[38,-43],[38,-12]],outline,1);dot(38,-11,4,'#ff7152',outline,1.5);
+      box(-25,-34,16,16,4,'#60babe',outline,2);
+    }
+  }else if(id===6||id===8){
+    if(id===6){
+      line([[0,-5],[0,-67]],outline,3);
+      path([[2,-60],[28,-20],[2,-20],[]],'#ff7956',outline,2);
+      path([[-4,-53],[-29,-19],[-4,-19],[]],milk,outline,2);
+      path([[-36,-15],[36,-15],[24,-1],[-22,-1],[]],'#63c5df',outline,2);
+      for(const i of [-1,0,1])dot(14*i,-9,2.5,milk);
+    }else{
+      line([[-10,0],[-10,-52]],outline,3);
+      path([[-42,-40],[-10,-83,22,-40],[]],'#fd8271',outline,2);
+      path([[-21,-40],[-10,-80,1,-40],[]],milk);
+      for(const i of [-1,1])line([[14+i*14,-1],[14-i*14,-21]],outline,3);
+      line([[-6,-15],[21,-15],[34,-35]],'#408f9b',7);
+    }
+  }else if(id===10)lighthouse(0,-4,.87);
+  else if(id===11){
+    for(const a of [-1,1])line([[a*21,0],[0,-37]],outline,4);
+    dot(0,-38,31,null,outline,3);
+    for(let i=0;i<8;i++){
+      const u=Math.PI*i/4,dx=Math.cos(u)*31,dy=-38+Math.sin(u)*31;
+      line([[0,-38],[dx,dy]],outline,1.5);box(dx-7,dy-3,14,12,5,['#f9695e','#ffcb36','#60bdd8'][i%3],outline,1.6);
+      box(dx-4,dy-1,8,4,2,milk);
+    }
+    dot(0,-38,8,'#ffe450',outline,2);
+  }else if(id===13){
+    dot(0,-18,21,milk,outline,2);dot(0,-48,17,milk,outline,2);
+    for(const i of [-1,1]){dot(6*i,-50,2,ink);line([[i*17,-24],[i*32,-35]],outline,2.7);}
+    path([[0,-46],[13,-43],[0,-41],[]],'#f69348');
+    box(-16,-38,32,7,3,'#f25b54',outline,1.6);box(-12,-71,24,12,4,'#6484b6',outline,2);
+  }else{
+    const levels=id===17?3:id===16?2:1;
+    for(let j=0;j<levels;j++)group(0,-20*j,1-.11*j,0,()=>{
+      box(-31,-39,62,38,6,'#ffdf9b',outline,2.2);
+      box(-26,-30,18,18,4,windowColor,outline,1.8);line([[-17,-30],[-17,-12]],outline,1.4);
+      line([[-26,-21],[-8,-21]],outline,1.5);
+      box(4,-29,18,28,6,edge,outline,2);box(8,-25,10,10,3,windowColor);
+      dot(17,-10,1.6,'#ffec72');
+      if(id===0||levels>1){
+        if(id===0)for(const a of [-1,1])path([[a*29,-43],[a*26,-65],[a*10,-52],[]],roof,outline,2);
+        path([[-39,-37],[0,-64],[39,-37],[36,-32],[0,-54],[-36,-32],[]],roof,outline,2);
+        if(id===0){dot(0,-43,11,'#ffcd58',outline,1.7);paw(0,-43,.55,outline);}
+      }else{
+        box(-34,-51,68,19,5,roof,outline,2);
+        for(let j=0;j<7;j++)box(-35+j*10,-43,10,15,5,j%2?milk:roof,outline,1.2);
+        box(-18,-62,36,19,7,milk,outline,1.9);
+        if(id===1){
+          oval(-3,-53,9,5,'#4db2c8',outline,1.3);dot(-7,-54,1,ink);
+          path([[5,-53],[12,-58],[12,-48],[]],'#4db2c8',outline,1.3);
+        }else if(id===3){
+          dot(0,-53,8,'#ff94a3',outline,1.4);
+          line([[-6,-56],[5,-50]],edge,1.5);line([[-6,-53],[4,-47]],edge,1.5);
+        }else label(({2:'奶',7:'蟹',14:'茶',15:'汤'})[id],0,-53,13,edge);
+      }
+      if(id>11)line([[-33,-38],[0,-63],[33,-38]],'white',4);
+    });
+  }
+}
+function paintTown(now){
+  const v=village;
+  if(!v)return;
+  if(now>=(v.checkAt||0)){
+    v.checkAt=now+1000;
+    if(v.date!==today()||v.hour!==new Date().getHours())return renderTown(v);
+  }
+  const t=lowMotion?0:now/1000,{night,area}=v;
+  const snow=area===2,shore=area===1;
+  onCanvas(v.canvas,2.5,()=>{
+    townSky(area,night,t);
+    const green=snow?'#eef9ff':shore?'#f2d68d':'#ade274',road=snow?'#c2dfed':'#ffe2a5';
+    path([[-4,118],[60,79,121,112,186,103],[279,92,291,122,366,101],[366,336],[-4,336],[]],green,'#ffffcf',4);
+    for(const y of [165,285]){
+      const stripe=[[-16,y-6],[100,y+26,170,y-23,263,y],[321,y+12,355,y-4,386,y-2]];
+      line(stripe,snow?'#a3cddd':'#e6bb78',43);line(stripe,road,38);
+    }
+    line([[115,172],[108,230,143,205,121,285]],road,27);
+    line([[307,175],[298,218,226,215,237,282]],road,28);
+    for(let i=0;i<70;i++){
+      const x=(17+i*139)%360,y=111+(173*i)%219;
+      if(Math.abs(y-165)<21||Math.abs(y-285)<17){oval(x,y,3,1.4,'#ffffff76');continue;}
+      if(i%4===0){
+        for(let j=0;j<5;j++)dot(x+Math.sin(j*1.26)*3,y+Math.cos(j*1.26)*3,2.1,i%3?'#fffef2':'#ffad9b');
+        dot(x,y,2,'#ffaa39');
+      }else line([[x-2,y-3],[x,y],[x+2,y-4]],snow?'#a2c3d4':shore?'#d2b06d':'#73bf64',1.6);
+    }
+    for(const [x,y,k] of [[6,135,1],[103,122,.64],[215,119,.7],[360,133,1.2],[0,255,1.4],[249,221,.75],[355,252,1.05],[42,345,1.1],[335,353,1.35]]){
+      if(shore)palm(x,y,k*.65,.13);else gardenTree(x,y,k,snow);
+    }
+    // 小路旁的白栅栏、野花和路灯在建造之前就能看见。
+    for(const x of [18,155,276]){
+      const y=201+(x===155?4:0);
+      box(x,y,53,5,2,'#fff5dc','#b28d55',1.2);
+      for(let j=0;j<4;j++){
+        const a=x+4+j*14;
+        path([[a,y+10],[a,y-2],[a+3,y-6],[a+6,y-2],[a+6,y+10],[]],'#fff8e5','#ad8a5a',1);
+      }
+    }
+    if(night)box(0,96,360,240,0,gradient(96,139,'#20255500','#21356a63'));
+    if(v.days>=1){
+      const rope=[[0,5],[73,55,148,0]];
+      line(rope,navy,1.6);
+      for(let j=1;j<=8;j++){
+        const u=j/9,x=148*u,y=5*(1-u)**2+110*u*(1-u);
+        path([[x-6,y],[x+6,y],[x+Math.sin(t*2+j)*2,y+13],[]],['#ff8b6c','#ffe264','#6de0bd'][j%3],navy,1);
+      }
+    }
+    if(v.days>=2)group(221,82,.85,0,()=>{
+      box(-4,-48,8,51,3,milk,navy,1.5);
+      for(let a=0;a<4;a++)group(0,-43,1,t*.8+a*1.57,()=>path([[0,0],[0,-21],[9,-14],[]],a%2?'#ff6854':'#ffd53e',navy,1.2));
+      dot(0,-43,3,milk,navy,1);
+    });
+    for(let i=0;i<6;i++){
+      const x=60+120*(i%3),y=i<3?136:254;
+      oval(x,y,43,11,night?'#13284942':'#4f773630');
+      if(i<v.built){
+        const growth=lowMotion?0:Math.max(0,1-(now-(v.builtAt??-1000))/550);
+        group(x,y,(shore?.89:.94)+(i===v.built-1?.19*Math.sin(growth*Math.PI):0),0,()=>cottage(area*6+i,night));
+      }else if(i===v.built){
+        line([[x,y-4],[x,y-30]],'#855131',6);
+        box(x-24,y-38,48,24,5,'#ffe4a1','#693e2b',2);
+        star(x-10,y-26,8,'#ffb83b','#935528',1.3);
+        label(TOWN[area].items[i][2],x+9,y-26,14,'#693e2b');
+      }else{
+        for(const a of [-1,1])oval(x+a*8,y-6,15,9,snow?'#fff':shore?'#f4dfa5':'#68ba61');
+        for(let k=0;k<3;k++)dot(x+k*8-10,y-11+k%2*3,3,k===1?'#ffe485':'#fff3e1');
+      }
+      if(v.days>=3||night&&i%3===0){
+        line([[x+42,y],[x+42,y-54]],navy,3);
+        dot(x+42,y-53,12,'#ffde6673');dot(x+42,y-53,6,'#fff18d',navy,1.5);
+        if(v.days>=3&&i%3)for(let a=1;a<9;a++)dot(x+42-a*13,y-53+9*Math.sin(a*Math.PI/9),2.3,a%2?'#ffd15d':'#fffeaa');
+      }
+    }
+    if(night)for(let i=0;i<18;i++){
+      const x=(i*67+5)%360+Math.cos(i+t)*5,y=112+(i*51)%216+Math.sin(i+t)*4;
+      dot(x,y,4,'#ffe9462d');dot(x,y,1.25+Math.sin(i+t)*.55,'#fff582');
+    }
+    if(snow)for(let i=0;i<30;i++)dot((i*79+Math.sin(t+i)*5)%360,(t*24+73*i)%325,1.8,'#ffffffbc');
+    for(const [i,p] of v.actors.entries()){
+      const active=v.who===p,phase=t+i*8;
+      const x=60+i%3*120+Math.sin(phase*.83)*(p.trait===1?3:23),y=(i<3?181:299)+4*Math.cos(phase);
+      const play=active&&now-v.petAt<1500;
+      guestCat(p,x,y,1.04,phase,play);
+      if(active||v.actors.length<4){
+        box(x-22,y+4,44,17,8,active?'#ffda68':milk,navy,1.2);
+        label(p.name,x,y+12,11,navy);
+      }
+    }
+  });
+}
+function paintPhoto(groupList,i){
+  townSky(i%3,i%2,0);
+  box(0,85,300,40,3,i%2?'#576697':'#fcda9b');
+  const gap=groupList.length===2?74:67;
+  groupList.forEach((p,j)=>guestCat(p,150+(j-(groupList.length-1)/2)*gap,105,1.32,2+j,true));
+  for(let j=0;j<5;j++)star(16+j*15,15+(j%2)*6,5,'#ffe068',milk,1);
+}
+
 function drawCarPreview(cv, i, len=1){
   const g = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 3);
   const w = cv.clientWidth || 64, h = cv.clientHeight || 64;
@@ -3113,7 +3680,7 @@ function installControls(){
   if(home){
     const {k,start,second,top,nav}=homeLayout();
     area('hRescue','猫咪救援队，进入救援',27,start-3,336,70*k+7,()=>{
-      const n=nextStop();if(n>TRIPS.length)showMap();else newGame(n,'rescue');
+      const n=nextStop();if(n>TRIPS.length)showMap();else startRescue(n,'home');
     });
     area('hMap','救援地图，选择站点',192,top-21,90,42,showMap);
     area('hTown','猫咪小镇',29,second-3,161,69*k+6,()=>showTown(showHome));
@@ -3261,6 +3828,7 @@ function frame(now){
   if(!mask.hidden && !drawOnly){
     if(now-lastDialog<100){requestAnimationFrame(frame);return;}
     lastDialog=now;
+    if(village){paintTown(now);requestAnimationFrame(frame);return;}
   }
   const dt = Math.min(0.05, (now - last)/1000); last = now;
   if(home){
