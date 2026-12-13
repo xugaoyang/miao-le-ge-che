@@ -91,7 +91,7 @@ test('槽满与终败分开统计，模拟广告取消、后台、完播、复�
   assert.deepEqual({...ads.revive},{offer:3,start:2,complete:1,cancel:1,grant:1});
   g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
   const [raw,report]=await Promise.all(g.blobs.map(b=>b.text()));
-  assert.match(raw,/mlgc-0\.5-t1/);
+  assert.match(raw,/mlgc-0\.6-t1/);
   assert.match(raw,/"ad_complete","revive","\d+","1",""\r\n/);
   assert.match(report,/"真实收益","未接入"/);
   assert.match(report,/"转化率","33\.3","%","1","3"/);
@@ -202,4 +202,137 @@ test('90 个样本有七格内可行解，车辆占位正确，每色均可凑�
     const date='2026-12-'+String(d).padStart(2,'0');
     check(g.genDaily(date,stage),date+' / '+stage,(20261200+d)*10+stage);
   }
+});
+
+// 固定可复验的解。按行从左到右编号，从 0 开始，空格也占一个编号。
+const routes=[
+  [0,8,4,16,11,7,14,13,9,6], // 汽笛初响
+  [5,14,20,0,24,6,23,18,13,11,22,17,8,4,12,15,9,16,7], // 最后一格
+  [14,23,5,18,0,10,13,9,1,11,12], // 礁石浅滩
+  [20,5,0,10,26,3,15,28,1,11,16,23,2,18,9,12,17,4,24,19], // 双向街口
+  [6,1,37,38,13,18,35,4,29,40,34,28,11,5,30,10,16,23,17,19,0,12,24,25,3,2,14,15,33,39,27,26], // 灯塔围城
+  [29,24,0,23,18], // 闪电假日
+  [11,24,29,23,17,25,26,6,1,10,33,13,9,3,15,5,21,18,34,19,28,22,16,0,12,31,2,14], // 钥匙码头
+  [38,0,1,3,9,7,39,40,6,12,18,13,19,25,14,21,35,27,11,30,29,23,28,5,17,22,8,2,20], // 海雾来信
+  [23,22,6,40,11,10,30,1,13,34,28,0,12,5,17,3,35,29,19,18,37,38,26,24,2,14,15,31,4,16,25,27], // 双湾接力
+  [37,39,35,40,47,23,41,42,36,29,31,6,0,3,11,9,12,34,33,28,18,5,1,17,24,2,14,13,19,15,44,38,20,4,10,16,25,26,32,21,27], // 末班大巴
+];
+function drive(g,keys){
+  for(const k of keys){
+    assert.equal(g.api.state().over,false,'路径提前结束');
+    trip(g,k);
+    g.step(3100);
+    assert.equal(g.api.state().rolling,false);
+  }
+}
+
+test('从首页逐站通关，无道具、无复活、无彩虹爪。11 只猫入住，10 站数据进 CSV',async()=>{
+  const g=game();
+  g.click('hMap');
+  assert.match(g.ids.get('dialog').markup,/id="stop2" disabled/);
+  g.click('mapHome');g.click('hRescue');
+  for(const [i,route] of routes.entries()){
+    const s=g.api.state();
+    assert.equal(s.mode,'rescue');assert.equal(s.level,i+1);
+    drive(g,route);
+    assert.equal(s.over,true);assert.equal(s.receipt.stars,3);
+    assert.equal(s.moves,route.length);assert.equal(s.grabs,0);assert.equal(s.orders,0);
+    assert.ok(s.lanes.every(l=>l.safe));
+    const left=s.cars.filter(c=>c.state==='grid').length;
+    if(s.lanes.length)assert.ok(left>0);
+    else assert.equal(left,0);
+    if(s.level===6)assert.equal(s.longest,12);
+    g.click('tripNext');
+  }
+  assert.match(g.ids.get('dialog').markup,/11 \/ 11/);
+  assert.equal(g.api.meta.stars,30);assert.equal(g.api.meta.coins,280);
+  assert.equal(g.api.meta.level,1);
+  const x=g.api.trial();
+  assert.equal(x.bestChain,12);assert.equal(x.rescued,11);
+  assert.equal(x.total.won,10);assert.equal(x.total.full,0);
+  assert.equal(x.levels.filter(r=>r.mode==='rescue').length,10);
+  g.click('mapHome');g.click('hTown');
+  assert.match(g.ids.get('dialog').markup,/11 只猫咪/);
+  g.click('tBack');g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
+  const [raw,summary]=await Promise.all(g.blobs.map(b=>b.text()));
+  for(const name of ['cat_rescue','unlock','convoy','first_move','trip_moves','trip_first'])assert.match(raw,new RegExp(name));
+  assert.match(raw,/"edition","rescue-0.6"/);assert.match(summary,/"救援 10","通过率","100"/);
+  assert.match(summary,/"最长连锁","12"/);assert.match(summary,/"猫咪上车次数","11"/);
+  const back=game({storage:g.storage});
+  back.click('hRescue');back.click('stop3');drive(back,routes[2]);
+  assert.equal(back.api.state().receipt.bonus,0);
+  assert.equal(back.api.meta.stars,30);assert.equal(back.api.meta.coins,280);
+  assert.equal(back.api.trial().rescued,12);
+  back.click('tripHome');back.click('hMap');assert.match(back.ids.get('dialog').markup,/11 \/ 11/);
+});
+
+test('首通二星后可以补星，刷新续站，经典进度独立',()=>{
+  const g=game();
+  g.api.meta.level=4;
+  g.click('hRescue');g.click('tool3');drive(g,routes[0]);
+  assert.equal(g.api.meta.stars,2);assert.equal(g.api.meta.coins,20);
+  const h=game({storage:g.storage});
+  h.click('hRescue');assert.equal(h.api.state().level,2);
+  h.click('gamePause');h.click('leave');h.click('hMap');h.click('stop1');
+  drive(h,routes[0]);assert.equal(h.api.state().receipt.gain,1);
+  assert.equal(h.api.meta.stars,3);assert.equal(h.api.meta.coins,20);
+  h.click('tripHome');assert.equal(go(h).level,4);
+});
+
+test('闪电车暂停、后台和重开安全，连发时间不计入操作时长',()=>{
+  const g=game();
+  g.api.rescue(6);const s=g.api.state();
+  g.step(500);g.tap(s.grid[0]);g.step(200);assert.equal(s.train,2);
+  g.tap(s.grid[18]);g.click('tool3');assert.equal(s.moves,1);assert.equal(s.cap,7);
+  g.click('gamePause');g.step(1200);assert.equal(s.train,2);
+  g.click('resume');assert.equal(s.train,3);
+  g.visible(false);g.step(10000);assert.equal(s.train,3);
+  g.visible(true);g.step(2000);
+  assert.equal(s.longest,12);assert.equal(s.moves,1);
+  assert.equal(s.matches,4);assert.equal(s.slots.length,0);
+  assert.equal(g.api.trial().chains,1);assert.ok(g.api.trial().total.ms<2000);
+  g.api.rescue(6);const old=g.api.state();
+  g.tap(old.grid[0]);g.click('gamePause');g.step(600);g.click('reset');g.step(3000);
+  assert.equal(old.train,1);assert.equal(g.api.state().moves,0);
+  assert.equal(g.api.trial().chains,1);assert.equal(g.api.trial().total.left,2);
+});
+
+test('最后一格只允许自动三消，手动填满正常终败，可模拟复活',()=>{
+  const g=game();
+  g.api.rescue(2);const s=g.api.state();
+  drive(g,[9,4,14,20,15,0]);
+  assert.equal(s.slots.length,6);assert.ok(s.grid[1].bolt);
+  drive(g,[1]);assert.equal(s.slots.length,7);assert.ok(s.over);
+  assert.equal(g.api.trial().total.full,1);g.click('revive');g.step(5100);
+  assert.equal(s.over,false);assert.equal(s.revives,1);assert.equal(s.buffer.length,3);
+  assert.equal(s.rolling,false);assert.equal(g.api.trial().ads.revive.grant,1);
+  g.api.rescue(3);
+  drive(g,[0,20,8,4,23,15,19,2,9,24,14]);
+  const b=g.api.state();g.tap(b.grid[5]);
+  assert.equal(b.slots.length,6);assert.equal(b.rolling,true);
+  g.step(750);assert.equal(b.slots.length,5);assert.equal(b.over,false);
+});
+
+test('双向车能从另一头驶出，钥匙解锁，雾车只在出口打开后显色',()=>{
+  const g=game();
+  g.api.rescue(4);const s=g.api.state(),dual=s.grid[16];
+  assert.ok(dual.dual);assert.ok(g.api.blockerOf(dual).car);
+  drive(g,[26,20,21]);assert.equal(g.api.blockerOf(dual).dir,2);
+  const p=g.targetOf(dual),canvas=g.ids.get('c');
+  for(const k of ['pointerdown','pointerup'])canvas.emit(k,{clientX:p.x,clientY:p.y-13});
+  assert.equal(dual.state,'grid');
+  g.tap(dual);assert.equal(dual.dir,2);assert.equal(dual.state,'slot');
+  g.api.rescue(7);const b=g.api.state();
+  g.tap(b.grid[14]);assert.equal(b.moves,0);
+  drive(g,[24,25,26]);assert.ok(b.key);drive(g,[6,2,14]);
+  g.api.rescue(8);const c=g.api.state();
+  assert.ok(c.grid[7].mist);drive(g,[1]);assert.equal(c.grid[7].mist,false);
+});
+
+test('救援彩虹爪两次三消蓄力，只能抓槽内的颜色，每站限一次',()=>{
+  const g=game();g.api.rescue(2);const s=g.api.state();
+  drive(g,[9,0,7,15,24,20,14,23]);assert.equal(s.charge,2);
+  g.click('power');g.tap(g.api.freeCars()[0]);assert.equal(s.grabs,0);assert.ok(s.aim);
+  g.tap(s.slots[0]);assert.equal(s.grabs,1);assert.equal(s.charge,0);
+  assert.equal(s.aim,false);g.click('power');assert.equal(s.aim,false);
 });
