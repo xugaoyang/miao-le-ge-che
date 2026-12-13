@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>喵了个车 · 海岛快线</title>
+<title>喵了个车 · 猫咪救援队 v0.6</title>
 <meta name="theme-color" content="#183d54">
 <style>
   :root{
@@ -183,11 +183,27 @@
   @media(max-height:520px){.dialog{padding:14px}.mask{padding:6px}.btn{padding:9px;font-size:14px}}
 
 
+  .stops{display:grid;grid-template-columns:1fr 1fr;gap:9px 7px}
+  .stop{cursor:pointer;display:flex;align-items:center;gap:7px;padding:10px 6px;background:#d9f4dd;color:#183752;text-align:left;font:inherit;border:2px solid #2c655b;border-radius:15px;box-shadow:0 3px 0 #9bcab5}
+  .stop span{display:grid;place-items:center;border-radius:50%;width:29px;height:29px;font-weight:900;color:white;background:#24977d;font-size:13px}
+  .stop.here{background:#ffdb79;border-color:#753e27;box-shadow:0 3px #dc8244}
+  .stop.here span{background:#e05f34}
+  .stop:disabled{cursor:auto;color:#688185;background:#edf0e6;border-color:#c8d9d6;box-shadow:none}
+  .stop:disabled span{background:#93aeb2}
+  .stop small,.stop b{display:block}.stop small{font-size:10px;margin-top:3px}.stop b{font-size:14px}
+  .resResult{display:flex;justify-content:center;gap:17px;font-size:14px;padding:13px 0;border-radius:14px;background:#e2f4ef}
+  .crew{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px}
+  .face{width:45px;height:45px}.compact .face{width:32px;height:32px}
+  .townCrew{margin:10px 0;padding:11px 7px;background:#fff1cc;border-radius:15px}
+  .townCrew small{display:block;color:#664c34;margin-top:4px;font-size:12px}
+  @media(max-width:355px){.stop{gap:4px;padding:7px 4px}.stop span{width:23px;height:23px;font-size:11px}.stop b{font-size:12px}}
+
+
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="stage"><canvas id="c" aria-label="喵了个车 · 海岛快线，点车出发，长按预览"></canvas></div>
+  <div id="stage"><canvas id="c" aria-label="喵了个车 · 猫咪救援队，点车出发，长按预览"></canvas></div>
   <div id="pad" role="group" aria-label="游戏操作"></div>
   <div id="toast" role="status"></div>
   <div class="mask" id="mask" hidden><div class="dialog" role="dialog" aria-modal="true" id="dialog"></div></div>
@@ -199,9 +215,9 @@
 
 // 仅在玩家实际进入关卡后记录。每局一个键，只改写当前局，避免覆盖其他标签页的历史。
 const Trial = (() => {
-  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.5-t1';
+  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.6-t1';
   const placements = {revive:'复活', prop:'闯关道具', daily_prop:'挑战道具', double:'双倍金币'};
-  const formats = {level:'闯关', daily:'挑战',rush:'冲刺'};
+  const formats = {level:'闯关', daily:'挑战',rush:'冲刺',rescue:'救援'};
   const pad = n => String(n).padStart(2,'0');
   const dateKey = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
   const naturalDay = d => Date.parse(d+'T00:00:00Z') / 86400000;
@@ -376,13 +392,15 @@ const Trial = (() => {
   function summarize(snapshot){
     const total = bucket(), levels = new Map(), days = new Set(), sessions = new Set();
     const ads = Object.fromEntries(Object.keys(placements).map(p=>[p,{offer:0,start:0,complete:0,cancel:0,grant:0}]));
-    let inter=0, closed=0, shares=0,orders=0,grabs=0;
+    let inter=0, closed=0, shares=0,orders=0,grabs=0,rescued=0,chains=0,bestChain=0;
     const rush={starts:0,finished:0,best:0,ms:0};
     for(const r of snapshot.runs){
       // 计时模式单独计纪录，不参与解谜通过率。
       for(const [,day,name,detail] of r.events){
         if(name==='order_hit')orders++;
         if(name==='rainbow')grabs++;
+        if(name==='cat_rescue')rescued++;
+        if(name==='convoy'){chains++;bestChain=Math.max(bestChain,Number(detail)||0);}
       }
       if(r.mode==='rush'){
         sessions.add(r.session);rush.starts++;rush.ms+=Math.round(r.ms);
@@ -418,8 +436,8 @@ const Trial = (() => {
       if(Array.from(days).some(d=>naturalDay(d)===target)) return '已回访';
       return naturalDay(snapshot.day)>target ? '未回访' : '待观察';
     }
-    const rows = [...levels.values()].sort((a,b)=>a.mode===b.mode ? a.level-b.level : a.mode==='level' ? -1 : 1);
-    return {rush,orders,grabs,total,levels:rows,ads,inter,closed,shares,first,days:days.size,sessions:sessions.size,
+    const rows = [...levels.values()].sort((a,b)=>a.mode===b.mode ? a.level-b.level : a.mode.localeCompare(b.mode));
+    return {rush,orders,grabs,rescued,chains,bestChain,total,levels:rows,ads,inter,closed,shares,first,days:days.size,sessions:sessions.size,
       d1:retention(1),d7:retention(7)};
   }
 
@@ -450,6 +468,7 @@ const Trial = (() => {
     const overview = (key,val,unit) => put('本机','全部',key,val,unit);
     overview('冲刺开局',x.rush.starts,'局'); overview('冲刺结束',x.rush.finished,'局');
     overview('冲刺最高分',x.rush.best,'分');overview('冲刺有效时长',x.rush.ms/1000,'秒');
+    overview('猫咪上车次数',x.rescued,'次');overview('连锁发车',x.chains,'次');overview('最长连锁',x.bestChain,'辆');
     overview('完成订单',x.orders,'单');overview('彩虹爪使用',x.grabs,'次');
     overview('首次游玩',x.first); overview('活跃天数',x.days,'天'); overview('会话数',x.sessions,'次');
     overview('D1',x.d1); overview('D7',x.d7); overview('模拟分享成功',x.shares,'次');
@@ -699,6 +718,7 @@ const store = {
 };
 const meta = {
   level: store.get('level', 1),
+  rescue: store.get('rescue06',{})||{},
   coins: store.get('coins', 0),
   inv: store.get('inv', {undo:0, pop:0, shuffle:0, extra:0}),
   dex: store.get('dex', [0,0,0,0,0,0,0]),
@@ -717,7 +737,7 @@ const meta = {
   seenLong: store.get('seenLong', false),
   adViews: 0, interstitials: 0, shares: 0,
 };
-function save(){ ['level','coins','inv','dex','dexClaimed','gift','sound','province','daily','streak','contrib','skins','tyDate','stars','town','winStreak','seenLong'].forEach(k => store.set(k, meta[k])); }
+function save(){ store.set('rescue06',meta.rescue); ['level','coins','inv','dex','dexClaimed','gift','sound','province','daily','streak','contrib','skins','tyDate','stars','town','winStreak','seenLong'].forEach(k => store.set(k, meta[k])); }
 
 // 日期（本地时区）；调试时可用 mlgc.setToday('2026-12-01') 覆盖
 let todayOverride = '';
@@ -777,28 +797,442 @@ function boardToast(message,delay,duration){
   setTimeout(()=>{if(!home&&S===board&&!board.over)toast(message,duration);},delay);
 }
 
+// 行号从 0 开始。每格是颜色、车头、机关。! 跟车，k 钥匙，l 锁，? 雾，= 与 | 可双向行驶。
+const TRIPS = [
+  {name:"汽笛初响", hint:"点左上角橘车，带动闪电车队", pets:[],
+   board:[
+     "0< 0<! 0<! .",
+     "1^ . 2^ 3>",
+     "1< 2< . 3>",
+     ". 2v 3v .",
+     "1v . . ."
+   ]},
+  {name:"最后一格", hint:"先凑三辆同色，给下一组留位", pets:[],
+   board:[
+     "3< 3<! 3<! . 0>",
+     "1< 2< 4^ 0v 4>",
+     ". 0^ 0< 1v 1>",
+     "0< 4> 1v 2v .",
+     "1v . 0> 1> 2>"
+   ]},
+  {name:"礁石浅滩", hint:"清空黄道，让橘子上车", pets:[[2,"橘子",0]],
+   board:[
+     "1< 2^ 2^ . 1>",
+     "0< 0<! 0<! 2^ 0>",
+     "1^ 0^ 3< 0v 3>",
+     "1< . 2< 1v 2>",
+     "2v . . 3v 1>"
+   ]},
+  {name:"双向街口", hint:"双箭头车点哪端，就往哪端开", pets:[[3,"小满",2]],
+   board:[
+     "1< 3^ 1^ 1^ 0>",
+     "2< 2<! 2<! 4> 0>",
+     "2^ 2^ 0= 3^ 3>",
+     "3^ 1| 0^ 0v 0v",
+     "2< 4< . 1v 4>",
+     ". 1v 3v 3v ."
+   ]},
+  {name:"灯塔围城", hint:"两条黄道，先解开外圈", pets:[[2,"米粒",6],[4,"柚子",5]],
+   board:[
+     "0< 1^ 3^ 3^ 1^ 2>",
+     "3< 3<! 3<! 0^ 4> 2>",
+     "0^ 4^ 4^ 4< 5^ 5v",
+     "4< 0< 0^ . 0v 5>",
+     "5^ 3^ 0< 1v 2v 2v",
+     "2< 0v 0v 5> 4v 1>",
+     ". 1v 1v 5v 2v ."
+   ]},
+  {name:"闪电假日", hint:"点左上角，试试一口气发走 12 辆", pets:[],
+   board:[
+     "0< 0<! 0<! 1<! 1<! 1<!",
+     "3>! 3>! 3>! 2>! 2>! 2^!",
+     ". . . . . .",
+     "4< 4<! 4<! 1>! 1>! 1>",
+     "0< 0<! 0<! 2>! 2>! 2>"
+   ]},
+  {name:"钥匙码头", hint:"开走钥匙车，解锁路上的小车", pets:[[2,"薄荷",3]],
+   board:[
+     "3< 3^ 4^ 2^ 4^ 2>",
+     "1< 1<! 1<! 2> 3> 0>",
+     "0^ 2^ 0^l 2^ 2v 4v",
+     "5< 5< 3^ 1^ 1v 4>",
+     "0< 4< 1<k 4v 3> 0>",
+     ". 0v . 3v 5v ."
+   ]},
+  {name:"海雾来信", hint:"问号车前方畅通时，才会显色", pets:[[3,"雾凇",1]],
+   board:[
+     "2< 1^ 0^ 1^ 5^ 5>",
+     "0< 4^? 1< 2^ 5^? 3>",
+     "1^ 0^ 2<k . 1^ 2^",
+     "0^ 4^? 0^ 3^l 1v 2v",
+     "0< 4^ 0< 4v 5= 5>",
+     "3< 0v 0v? 3>! 3>! 3>",
+     ". 5v 2v 4v 4v ."
+   ]},
+  {name:"双湾接力", hint:"留意问号车，别让两条黄道互相堵住", pets:[[2,"糖豆",4],[4,"布丁",0]],
+   board:[
+     "0< 6^ 5^ 1^ 1^ 0>",
+     "4< 4<! 4<! 5^? 3> 4>",
+     "0^ 6^ 0^ 1< 3^ 1^",
+     "2< 0^? 5< 3| 3> 3>",
+     "5^ 2v? 5v 2< 3v? 0v",
+     "4< 1v . 5v 6v 1>",
+     ". 2v 2v 2v 4v ."
+   ]},
+  {name:"末班大巴", hint:"找到钥匙，接齐最后三位乘客", pets:[[2,"小雪",6],[4,"芋圆",4],[6,"可乐",2]],
+   board:[
+     "3< 5^ 4^ 3^ 2^ 5>",
+     "1< 1<! 1<! 0^ 0^? 3>",
+     "6^ 0^ 1^ 4< 2^ 4^",
+     "5< 0< 2^k 5| 5> 0>",
+     "4^ 3^? 3^ 4^l 1v 0v",
+     "5< 0v 3= 6v 6v? 6>",
+     "2v 6v 1v 6v 0v 2v",
+     "2v . 4v . . 0v"
+   ]}
+];
+
+// 救援线与经典进度独立。每个站点的最高星数、最短手动出车次数随游戏存档保留。
+function routeBoard(level){
+  const trip=TRIPS[level-1],cols=trip.board[0].split(' ').length,cars=[];
+  for(const [y,row] of trip.board.entries())row.split(' ').forEach((t,x)=>{
+    if(t==='.')return;
+    const [color,d,mark]=t;
+    cars.push({x,y,cells:[y*cols+x],len:1,color:Number(color),
+      dir:d==='='?3:d==='|'?0:'^>v<'.indexOf(d),dual:d==='='||d==='|',
+      bolt:mark==='!',key:mark==='k',lock:mark==='l',mist:mark==='?'});
+  });
+  return {cfg:{cols,rows:trip.board.length,trip,cars:cars.length,boss:level===5||level===10},cars};
+}
+function nextStop(){
+  const i=TRIPS.findIndex((_,j)=>!meta.rescue[j+1]?.stars);
+  return i<0?11:i+1;
+}
+function residents(){
+  return TRIPS.flatMap((t,j)=>meta.rescue[j+1]?.stars?t.pets:[]);
+}
+const crewTotal=TRIPS.reduce((n,t)=>n+t.pets.length,0);
+function locked(c){return c.lock&&!S.key;}
+function rayFor(c,dir){
+  const probe=dir===c.dir?c:{dir,cells:c.cells};
+  return {...BoardRules.ray(S.cfg,probe,k=>S.grid[k]),dir};
+}
+function blockerOf(c,side){
+  if(locked(c))return {car:c,steps:0,dir:c.dir};
+  const d=side??c.dir;
+  const a=rayFor(c,d);
+  if(c.dual&&a.car&&side==null){
+    const b=rayFor(c,(d+2)%4);
+    if(!b.car)return b;
+  }
+  return a;
+}
+function pickedEnd(c,x,y){
+  if(!c.dual)return;
+  const p=homeOf(c),delta=c.dir%2?x-p.x:y-p.y;
+  if(Math.abs(delta)<L.cell*.1)return;
+  return c.dir%2?(delta<0?3:1):(delta<0?0:2);
+}
+function stillBlocking(){
+  return S.cars.filter(c=>c.state==='grid'&&S.lanes.some(l=>!l.safe&&c.fy===l.row)).length;
+}
+function rescueComplete(){return S.lanes.length>0 && S.lanes.every(l=>l.safe);}
+function releaseCars(c){
+  if(!S.trip)return;
+  if(c.key&&!S.key){
+    S.key=true;trial.mark('unlock',String(c.id));
+    const p=homeOf(c);
+    burst(p.x,p.y,'#fed038');beep(1108,.17,'triangle');
+    floatText(p.x,p.y,'车锁已打开','#cb551d',16);
+  }
+}
+function updateLanes(){
+  if(!S.trip)return;
+  for(const c of S.cars){
+    if(c.mist&&c.state==='grid'&&!blockerOf(c).car)c.mist=false;
+  }
+  for(const lane of S.lanes){
+    if(lane.safe||S.cars.some(c=>c.state==='grid'&&c.fy===lane.row))continue;
+    lane.safe=true;lane.at=performance.now();
+    const y=L.by+(lane.row+.5)*L.cell;
+    burst(31,y,'#ffce35',14);
+    trial.mark('cat_rescue',lane.name);
+    for(let i=0;i<3;i++)beep([622,830,988][i],.19,'triangle',.07,i*.10);
+  }
+}
+function safeFollower(){
+  if(!S.trip||S.over||S.slots.length>=S.cap||rescueComplete())return;
+  return S.cars.find(c=>c.bolt&&c.state==='grid'&&!blockerOf(c).car&&
+    (S.slots.length<S.cap-1||S.slots.filter(x=>x.color===c.color).length>=2));
+}
+// 自动发车每次只处理一辆，遇到最后一格仅允许立即三消。弹窗与后台暂停调度。
+function settleMove(){
+  if(!S.trip){checkEnd();return;}
+  updateLanes();
+  const follower=safeFollower();
+  S.rolling=!!follower;
+  // 连锁播放时暂停有效操作计时。弹窗关闭时若仍在自动发车，继续暂停。
+  trial.setModal(S.rolling);
+  if(follower){
+    const board=S;
+    const follow=()=>{
+      if(S!==board||home||board.over)return;
+      if(!mask.hidden||document.hidden){board.waiting=follow;return;}
+      board.waiting=null;
+      tapGridCar(follower,undefined,true);
+    };
+    setTimeout(follow,S.train>3?135:180);
+    return;
+  }
+  if(S.train>1){
+    S.longest=Math.max(S.longest,S.train);
+    trial.mark('convoy',String(S.train));
+    S.comboUntil=performance.now()+1000;
+    if(S.train>=3)burst(194,L.by+L.bh*.36,'#ffbd37',Math.min(45,S.train*5));
+  }
+  checkEnd();
+}
+function resumeConvoy(){
+  if(!home&&S?.waiting&&!document.hidden&&mask.hidden){
+    const follow=S.waiting;S.waiting=null;follow();
+  }
+}
+document.addEventListener('visibilitychange',resumeConvoy);
+function beginMove(c,auto){
+  if(!S.trip)return;
+  if(!auto){
+    S.moves++;S.train=1;S.comboUntil=0;
+    if(S.moves===1)trial.mark('first_move');
+  }else{
+    S.train++;S.comboUntil=performance.now()+720;
+    const p=homeOf(c);
+    burst(p.x,p.y,PALETTE[c.color],10);
+    beep(490*Math.pow(2,Math.min(14,S.train)/12),.12,'triangle',.075);
+  }
+}
+function recordTrip(){
+  const n=S.level,stars=levelStars(),before=meta.rescue[n];
+  const gain=Math.max(0,stars-(before?.stars||0));
+  const bonus=before?0:(S.cfg.boss?60:20);
+  meta.rescue[n]={stars:Math.max(before?.stars||0,stars),
+    moves:Math.min(before?.moves??Infinity,S.moves),chain:Math.max(before?.chain||0,S.longest)};
+  S.receipt={gain,bonus,stars};meta.stars+=gain;meta.coins+=bonus;
+  save();
+  trial.mark('trip_moves',String(S.moves));
+  if(!before)trial.mark('trip_first',String(n));
+}
+function showTripWin(){
+  const n=S.level, {gain,bonus,stars}=S.receipt;
+  const guests=S.lanes.map(l=>l.name).join('、');
+  const title=n===10?'末班车，满员出发！':guests?'平安到家！':n===6?'闪电车队，出发！':'车场清空！';
+  openDialog(`<div class="eyebrow">救援队 · 第 ${n} 站 · ${S.trip.name}</div>
+    <div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}">★</span>`).join('')}</div>
+    <h2>${title}</h2>
+    ${guests?`<div class="crew">${crewFaces(S.trip.pets)}</div><p>${guests} 已入住小镇</p>`:''}
+    <div class="resResult"><b>手动 ${S.moves} 步</b><b>最长 ${S.longest} 辆连发</b></div>
+    <p class="mini">${bonus?'首次通关　'+COIN+' +'+bonus+'　':'已保留个人最佳成绩　'}${gain?'星星 +'+gain:'本站最高 '+meta.rescue[n].stars+' 星'}</p>
+    <button class="btn primary" id="tripNext">${n<10?'下一站 · '+TRIPS[n].name:'查看救援地图'}</button>
+    <button class="btn ghost" id="tripReplay">再玩一次</button>
+    <button class="btn ghost" id="tripHome">返回海港</button>`);
+  portraits();
+  $('#tripNext').onclick=()=>n<10?newGame(n+1,'rescue'):showMap();
+  $('#tripReplay').onclick=()=>newGame(n,'rescue');
+  $('#tripHome').onclick=showHome;
+}
+function crewFaces(crew){
+  return crew.map(([,name,color])=>`<canvas width="88" height="88" class="face" data-color="${color}" aria-label="${name}" title="${name}"></canvas>`).join('');
+}
+function portraits(){
+  dialog.querySelectorAll('canvas.face').forEach(cv=>{
+    const prev=ctx;ctx=cv.getContext('2d');
+    try{dot(44,44,42,'#ffdf85',navy,3);cat(44,48,.98,+cv.dataset.color,'happy');}
+    finally{ctx=prev;}
+  });
+}
+function showMap(){
+  trial.leave('map');home=true;race=null;installControls();
+  const next=nextStop(),crew=residents();
+  const rows=TRIPS.map((t,i)=>{
+    const n=i+1,r=meta.rescue[n],available=n<=next;
+    const sub=r?('★'.repeat(r.stars)+' · '+r.moves+' 步'):available?'出发':('完成第 '+i+' 站解锁');
+    return `<button class="stop ${next===n?'here':''}" id="stop${n}" ${available?'':'disabled'}>
+      <span>${String(n).padStart(2,'0')}</span><div><b>${t.name}</b><small>${sub}</small></div></button>`;
+  }).join('');
+  openDialog(`<div class="eyebrow">海岛快线　·　救援地图</div><h2>${crew.length} / ${crewTotal} 只猫咪到家</h2>
+    <div class="crew compact">${crewFaces(crew)}</div>
+    <p class="mini">${next===11?'全线通车！重玩可以补星、挑战更少步数。':'点亮站点，救出黄道旁的小猫。'}</p>
+    <div class="stops">${rows}</div>
+    <button class="btn ghost" id="mapHome">返回海港</button>`);
+  portraits();
+  TRIPS.forEach((_,i)=>{if(i<next)$('#stop'+(i+1)).onclick=()=>newGame(i+1,'rescue');});
+  $('#mapHome').onclick=showHome;
+}
+
+// 海上救援的车身、关卡机关及乘客。与旧模式共用猫咪、车体和调色板。
+function lifebuoy(x,y,k,a=0){
+  group(x,y,k,a,()=>{
+    dot(0,0,16,navy);dot(0,0,14,milk);
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI*.5;
+      ctx.beginPath();ctx.arc(0,0,10.5,a-.33,a+.33);ctx.lineWidth=7;ctx.strokeStyle='#ff6247';ctx.lineCap='butt';ctx.stroke();
+    }
+    dot(0,0,6.5,'#78d6e7',navy,2);
+  });
+}
+function lightbar(now){
+  const blink=Math.sin(now/130);
+  for(const s of [-1,1]){
+    const x=7+16*s;
+    dot(x,-84,18,blink*s>0?'#fff8a39a':'#ffffff11');
+    box(x-15,-95,30,22,8,s<0?'#ff494e':'#389dff',navy,3);
+    box(x-11,-90,20,9,3,s*blink>0?'#fffdea':'#ffffff66');
+    line([[x+s*21,-88],[x+s*29,-92]],'#fffcdc',3.5);
+  }
+  box(-31,-79,76,9,4,'#477597',navy,3);
+  lifebuoy(69,-82,1.15,.4);
+}
+function roadBadge(c){
+  const p=homeOf(c),x=p.x+L.cell*.31,y=p.y-L.cell*.31;
+  if(!(c.bolt||locked(c)||c.key&&!S.key))return;
+  group(x,y,L.cell/56,0,()=>{
+    dot(0,1,10.1,navy);dot(0,0,9.1,c.bolt?'#fff7cd':c.key?'#ffe273':'#f36c59',navy,1.6);
+    if(c.bolt){
+      path([[1,-7],[-5,1],[-1,1],[-2,7],[6,-2],[2,-2],[4,-7],[]],'#ffb11c','#a34c1e',1.2);
+    }else if(c.key){
+      dot(-3,-2,3.5,'#ffe987',navy,2);
+      line([[0,0],[5,5],[6,3]],navy,2.6);
+    }else{
+      box(-3,-6,6,8,3,null,milk,2);
+      box(-5,-1,10,7,2,milk);dot(0,2,1.2,navy);
+    }
+  });
+}
+function paintLanes(now){
+  const {bx,by,bw,cell}=L;
+  for(const l of S.lanes){
+    const y=by+(l.row+.5)*cell,sy=y-cell*.5;
+    box(bx-6,sy,bw+12,cell,9,l.safe?'#7fdfaa':'#ffca52',navy,1.2);
+    box(bx-3,sy+4,bw+6,cell-8,6,l.safe?'#b5efbc':'#ffe9a0');
+    for(let j=0;j<S.cfg.cols;j++){
+      const x=bx+(j+.5)*cell;
+      if(!S.grid[l.row*S.cfg.cols+j]){
+        const m=Math.sin(now/310-j*.7)*2;
+        for(const u of [-6,3])line([[x+u+m-3,y-7],[x+u+m+3,y],[x+u+m-3,y+7]],l.safe?'#4cb889':'#e9aa45',4);
+      }
+    }
+    for(const s of [-1,1]){
+      const x=s===-1?bx-19:bx+bw+19;
+      box(x-18,y-19,36,41,11,'#3d8f85',navy,1.6);
+      box(x-18,y-20,36,38,11,s===-1?'#fff5c9':'#38bfa8',navy,1.7);
+      if(s>0){
+        for(const j of [-1,1])dot(x+8*j,y+10,3,navy);
+        box(x-12,y-13,24,23,5,'#ffbd40',navy,1.7);
+        box(x-9,y-10,18,11,2,'#bcf2ff',navy,1.3);
+        for(const j of [-1,1])dot(x+8*j,y+5,2.3,milk,navy,.9);
+      }else if(l.safe)line([[x-7,y],[x-2,y+5],[x+7,y-6]],'#149c75',4);
+    }
+  }
+}
+function rescueActors(now){
+  const {bx,by,bw,cell}=L;
+  for(const l of S.lanes){
+    const t=l.safe?Math.min(1,Math.max(0,(now-l.at-145)/850)):0;
+    const x=bx-19+t*(bw+38);
+    const y=by+(l.row+.5)*cell;
+    if(t===1){
+      if(!l.arrived){l.arrived=true;burst(x,y,'#ff8464');beep(1047,.21,'triangle');}
+      dot(x,y-1,16,'#26bd8d',milk,2);
+      line([[x-7,y],[x-2,y+5],[x+7,y-6]],milk,3.6);
+      continue;
+    }
+    const bounce=t?Math.abs(Math.sin(t*Math.PI*5))*11:Math.sin(now/335)*1.8;
+    oval(x,y+10,13,3,'#132a5540');
+    if(t)for(let i=0;i<3;i++)star(x-18-i*14,y+4+Math.sin(now/93+i)*5,4,milk,'#ff9c4b',1,4);
+    cat(x,y-2-bounce,t?.59:.43,l.color,t?'happy':now%3000<120?'blink':'',-.08+Math.sin(now/430)*.09);
+    if(!l.safe){
+      const yy=y-28+Math.sin(now/230)*2;
+      dot(x,yy,8,'#ff6550',navy,1.5);label('!',x,yy-1,12,milk,900);
+    }
+  }
+  if(S.level===10&&S.receipt&&now-S.endedAt>1040){
+    const t=Math.min(1,(now-S.endedAt-1040)/1800),y=by+L.bh*.5;
+    const x=195+380*(Math.max(0,1-t*3)**2-Math.max(0,t*3-2)**2);
+    if(!S.departed){
+      S.departed=true;
+      for(const j of [-1,1])burst(195+j*130,y-91,'#ffda53',36);
+      sfx.horn();
+    }
+    box(0,0,W,H,0,'#092f4966');
+    coach(x,y+24,Math.min(1.12,L.bh/220),now);
+    box(82,y-130,226,43,21,navy,milk,2.5);
+    label('末班车 · 全员到齐',195,y-110,20,'#ffdc68',900);
+    return;
+  }
+  if(S.comboUntil>now&&S.train>1&&!S.receipt){
+    const y=L.by+L.bh*.48;
+    group(195,y,Math.min(1,(S.comboUntil-now)/160),-.075,()=>{
+      box(-82,-22,164,47,23,navy,'#fff8df',2.5);
+      label(S.train>=6?'闪电风暴':'连锁发车',-23,-1,18,milk,900);
+      label('×'+S.train,48,-2,23,'#ffe55e',900);
+      for(const s of [-1,1])star(s*84,s*13,11,'#ffdd4d',navy,2,4);
+    });
+  }
+}
+function tripHeader(y,k){
+  const o=S.lanes.length,done=S.lanes.filter(l=>l.safe).length;
+  const p=o?stillBlocking():remaining(),total=o?S.goal:S.total;
+  const crew=S.lanes.find(l=>!l.safe);
+  if(o)cat(42,y,.43*k,(crew||S.lanes[0]).color,'happy');
+  else lifebuoy(42,y,.93*k,.25);
+  label(o?'营救 '+done+' / '+o+' 只':S.level===6?'闪电奖励站':'三消清场',114,y-1,15,navy,900);
+  label(p?(o?'黄道剩 '+p+' 辆':'剩 '+p+' 辆'):'任务完成',230,y-8*k,12,navy);
+  box(179,y+5*k,102,7*k,5,'#c7ddde');
+  if(p<total)box(179,y+5*k,102*(1-p/total),7*k,5,'#1fb697');
+  box(293,y-14*k,69,28*k,12,'#ffe594');
+  label(S.moves+' 步',327,y-1,13,navy,900);
+}
+function tripHint(){
+  if(S.aim)return '点槽位里的车，抓走同色三辆';
+  if(S.over)return '';
+  if(S.slots.length===S.cap-1&&S.cars.some(c=>c.bolt&&c.state==='grid'&&!blockerOf(c).car))return '仅剩一格，闪电车暂停，先凑三消';
+  if(S.slots.length>=S.cap-2)return '还剩 '+(S.cap-S.slots.length)+' 格，先凑三辆同色';
+  if(S.trip&&S.train>1&&S.rolling)return '闪电车正在跟随出发';
+  if(S.moves<2&&(!S.matches||S.level>2&&S.level!==6))return S.trip.hint;
+  if(S.charge===2&&S.slots.length>=4)return '彩虹爪就绪！点爪印，再点槽里的车';
+  if(S.level===1)return '看车头箭头，凑三辆同色车';
+  if(S.level===6)return '点一辆领头车，闪电车会自动跟上';
+  if(S.cars.some(locked))return '先发出钥匙车，解开红色车锁';
+  if(S.lanes.length)return '移开黄道上的车，猫咪就能上车';
+  return '凑齐三辆同色就发车，长按可看路线';
+}
+
 // ---------- 状态 ----------
 let S = null;
 let W=0, H=0, DPR=1, L=null;
 let press = null; // 长按预览
 
-// mode: 'level' 闯关，'daily' 每日挑战，'rush' 冲刺（level 表示波次）
+// mode: 'rescue' 救援，'level' 经典闯关，'daily' 每日挑战，'rush' 冲刺（level 表示波次）
 function prepareBoard(level, mode){
   const daily = mode === 'daily';
-  const {cfg,cars}=daily ? genDaily(today(),level) : mode==='rush' ? rushBoard(level) :
+  const {cfg,cars}=mode==='rescue'?routeBoard(level):daily ? genDaily(today(),level) : mode==='rush' ? rushBoard(level) :
       level===1 ? firstHarbor() : genLevel(level);
   const grid = new Array(cfg.cols*cfg.rows).fill(null);
   S = {level, mode, cfg, grid, cars:[], slots:[], buffer:[], buses:[], particles:[], floats:[],
        cap:7, history:[], revives:0, over:false, total:0, used:{},
        combo:0, lastClear:0, lastBeat:0, tutorial: mode==="level" && level===1, extraUsed:false,
        charge:0,aim:false,matches:0,orders:0,grabs:0,rays:[],firstClearDone:false, freeUndo:0, matchaAvail:false};
+  S.trip=cfg.trip;
+  S.lanes=(cfg.trip?.pets||[]).map(([row,name,color])=>({row,name,color,safe:false}));
+  S.key=false;S.moves=0;S.train=0;S.longest=1;S.rolling=false;S.comboUntil=0;
   S.cars = cars.map((c,i) => {
-    const car = {id:i, color:c.color, dir:c.dir, len:c.len, cells:c.cells.slice(), fx:c.x, fy:c.y,
+    const car = {dual:c.dual,key:c.key,lock:c.lock,bolt:c.bolt,mist:c.mist,id:i,color:c.color, dir:c.dir, len:c.len, cells:c.cells.slice(), fx:c.x, fy:c.y,
       x:0, y:0, dl:0, dw:0, ang:DIRS[c.dir].a, path:[], state:'grid', scale:0, bump:null, flash:0, bang:0};
     car.cells.forEach(k => grid[k] = car);
     return car;
   });
   S.total = S.cars.length;
+  S.goal=stillBlocking();
+  updateLanes();
   S.order=chooseOrder();
   press = null;
   applyTheme();
@@ -814,11 +1248,12 @@ function prepareBoard(level, mode){
 function newGame(level, mode='level'){
   trial.leave('switch');
   if(mode!=='rush')race=null;
+  if(S){S.waiting=null;S.rolling=false;}
   home=false;closeDialog();
   clearTimeout(toastTimer);$('#toast').classList.remove('show');
   prepareBoard(level,mode);
   trial.start(mode,level,mode==='daily'?today():'');
-  trial.mark('edition','island-0.5');
+  trial.mark('edition','rescue-0.6');
   if(mode==='level'){
     if(!meta.gift){
       meta.gift=true;
@@ -1013,14 +1448,9 @@ function coach(x,y,k,now){
       dot(x,52,5,'#ffffe0');
     }
     group(0,Math.sin(now/180)*1.8,1,0,()=>{
-      // roof rack + luggage
-      box(39,-84,48,13,5,'#b98047',ink,3);
-      box(50,-100,31,22,5,'#ff8263',ink,3);
-      box(13,-94,40,22,5,'#44ced0',ink,3);
-      box(23,-94,5,22,1,milk);box(67,-99,4,18,1,milk);
-      box(-7,-80,116,9,4,'#4a849c',ink,3.3);
+      lightbar(now);
       path([[-134,32],[-134,-26,-112,-64,-74,-68],[-39,-74,77,-73,110,-61],[135,-53,138,-20,138,20],[138,48,128,52,114,53],
-        [110,17,54,17,53,58],[-1,60],[-3,20,-52,20,-55,60],[-113,59],[-132,57,-134,49,-134,32]],gradient(-67,60,'#fff4b6','#ffcb45','#ffad1c'),ink,4);
+        [110,17,54,17,53,58],[-1,60],[-3,20,-52,20,-55,60],[-113,59],[-132,57,-134,49,-134,32]],gradient(-67,60,'#fff4c5','#ffdf68','#ffab42'),ink,4);
       box(-129,16,265,16,6,'#ed6b34');
       box(-127,15,262,8,3,'#fff6db');
       path([[-129,-7],[-124,-39,-107,-56,-84,-56],[-53,-56],[-24,-56,-17,-23,-17,0],[-29,13,-103,14,-129,5],[]],'#26516c',ink,3.5);
@@ -1052,7 +1482,7 @@ function coach(x,y,k,now){
       box(-139,43,130,13,6,'#fff6da',ink,3);box(-96,45,38,14,3,'#277395',ink,2);
       label('MIAO',-77,51,9,'white',900);
       box(117,23,18,12,4,'#fc654c',ink,2);
-      paw(25,39,1.06,'#ee6a28',-.14);
+      lifebuoy(25,36,1.12,-.18);
       line([[53,30],[61,30]],ink,2);line([[122,-24],[124,-7]],'#fff8bc',4);
     });
     for(const [sx,sy] of [[143,56],[157,46],[166,59],[179,49]])dot(sx+Math.sin(now/320)*4,sy,5+sx%8,'#fff9e7d9');
@@ -1146,7 +1576,7 @@ function logo(x,y,k,t){
     group(0,62,1,.046,()=>{
       for(const s of [-1,1])path([[s*58,-11],[s*102,-8],[s*93,4],[s*103,16],[s*63,14],[]],'#ef6147',navy,2.4);
       box(-77,-17,154,34,10,'#fa7851',navy,2.7);
-      label('海 岛 快 线',0,-1,18,'#fffcee',900,'center','#a73b2c',1.2);
+      label('猫咪救援队',0,-1,18,'#fffcee',900,'center','#a73b2c',1.2);
       for(const side of [-1,1])paw(side*57,0,.49,'#fff4b7',side*.2);
     });
   });
@@ -1162,13 +1592,17 @@ function drawHome(now){
     if(!type)coin(x+13,top,1.12);else star(x+13,top,16,'#ffdf47',navy,2.1);
     label(String(amount),x+w/2+11,top-.8,16,navy,900,'center',null,0,w-34);
   }
+  box(196,top-15,86,31,15,'#fffce6',navy,2.1);
+  lifebuoy(212,top,.79,.2);
+  label('地图',249,top-1,14,navy);
   bubble(307,top,'help');bubble(357,top,'sound');
   const startH=66*k;
   chip(31,start,328,startH,26,gradient(start,start+startH,'#ff9854','#ff6749'),'#d54b32',6);
   group(82,start+startH/2,.95,0,()=>path([[-8,-12],[10,0],[-8,12],[]],milk,milk,4));
-  label(meta.level===1?'开始发车':'继续发车',168,start+startH/2-1,26,milk,900,'center','#ce482f',2.7);
+  const stop=nextStop();
+  label(stop===1?'开始救援':stop===11?'救援地图':'继续救援',168,start+startH/2-1,26,milk,900,'center','#ce482f',2.7);
   box(240,start+startH/2-15,86,31,16,'#c84028a0');
-  label('第 '+meta.level+' 站',283,start+startH/2-1,15,'#fff9d0',800,'center',null,0,74);
+  label(stop===11?'全员到家':'第 '+stop+' 站',283,start+startH/2-1,15,'#fff9d0',800,'center',null,0,74);
   const sy=second+32*k;
   for(const [x,icon,title,sub,bg,edge] of [[31,'rush','限时冲刺',bestScore?'纪录 '+bestScore+' 分':'60 秒挑战','#38caba','#138987'],[202,'daily','每日挑战',meta.daily.cleared?'今日已通关':'第 '+meta.daily.stage+' / 2 关','#649ef1','#4268b9']]){
     chip(x,second,157,64*k,19,bg,edge);
@@ -1177,11 +1611,17 @@ function drawHome(now){
     label(sub,x+99,sy+12*k,12,'#153451',800,'center',null,0,99);
   }
   line([[29,nav-27*k],[361,nav-27*k]],'#ebc991',1.4);
-  for(const [i,name] of ['小镇','装扮','图鉴','排行'].entries()){
-    const x=64+i*87.3;
-    badgeArt(['town','shirt','book','rank'][i],x,nav+7*k,1*k);
+  for(const [i,name] of ['经典','小镇','装扮','图鉴','排行'].entries()){
+    const x=53+i*71;
+    if(i===0)group(x,nav+7*k,k,0,()=>{
+      box(-17,-12,34,24,8,'#ffa349',navy,2.3);
+      for(const side of [-1,1])box(side*10-3,10,7,6,2,navy);
+      box(-13,-9,26,13,5,'#bdf8fe',navy,1.7);
+      for(const side of [-1,1])dot(side*10,8,2.6,milk,navy,1);
+      line([[-4,-2],[0,-5],[4,-2]],navy,2.1);
+    });else badgeArt(['town','shirt','book','rank'][i-1],x,nav+7*k,k);
     label(name,x,nav+39*k,14,navy);
-    if(i===0 && townNext() && meta.stars>=townNext().cost)dot(x+19,nav-7*k,5.6,'#ff5d47',milk,1.9);
+    if(i===1 && townNext() && meta.stars>=townNext().cost)dot(x+19,nav-7*k,5.6,'#ff5d47',milk,1.9);
   }
   label('内测记录   ·   CSV 导出',195,H-24*k,12,'#6b787e',600);
 }
@@ -1192,7 +1632,7 @@ function layout(){
   const {cols,rows}=S.cfg, k=Math.min(1,H/765);
   const trayY=H-166*k, trayH=62*k, slotSize=Math.min(43,48*k), bufH=42*k;
   const bufY=trayY-53*k, start=111*k+16,end=bufY-18;
-  const cell=Math.min(346/cols,(end-start)/rows,85);
+  const cell=Math.min((S.lanes.length?296:346)/cols,(end-start)/rows,85);
   const bw=cols*cell,bh=rows*cell,bx=(W-bw)/2,by=start+(end-start-bh)/2;
   L={cell,bx,by,bw,bh,slotSize,trayY,trayH,bufY,bufH,k,foot:H-53*k};
 }
@@ -1202,12 +1642,13 @@ function drawCar(c,now){
   if(c.bump){
     const t=(now-c.bump.t)/320;
     if(t>=1) c.bump=null;
-    else { const d=DIRS[c.dir], off=c.bump.dist*Math.sin(Math.min(1,t*1.25)*Math.PI);x+=d.dx*off;y+=d.dy*off; }
+    else { const d=DIRS[c.bump.dir], off=c.bump.dist*Math.sin(Math.min(1,t*1.25)*Math.PI);x+=d.dx*off;y+=d.dy*off; }
   }
   if(c.bang && now>c.bang && now-c.bang<260)x+=Math.sin(now/14)*3;
-  const i=c.color,col=PALETTE[i],rim=paletteLine(i);
+  const i=c.color,col=c.mist?'#91a9b6':PALETTE[i],rim=c.mist?'#49657a':paletteLine(i);
   const l=c.dl,w=c.dw,s=Math.min(w,l),grid=c.state==='grid',free=grid&&!blockerOf(c).car;
-  const lit=grid&&S.order===i&&S.mode!=='daily', use=grid&&S.aim;
+  const lit=grid&&S.order===i&&S.mode!=='daily';
+  const use=S.aim&&(S.trip?c.state==='slot':grid);
   if(s<1||c.scale<=0)return;
   group(x,y,c.scale,c.ang,()=>{
     if(lit||use){
@@ -1241,15 +1682,20 @@ function drawCar(c,now){
     }
     line([[-s*.08,cy+s*.02],[-s*.054,cy+s*.096,0,cy+s*.028],[s*.06,cy+s*.096,s*.08,cy+s*.02]],ink,s*.027);
     const sy=cap-s*.254;
-    group(0,sy,1,-c.ang,()=>label(SYMBOLS[i],0,-s*.021,s*.265,'#fffef1',900,'center',rim,s*.04));
+    if(grid&&c.dual){
+      const arr=[[-s*.14,cap-s*.26],[0,cap-s*.14],[s*.14,cap-s*.26]];
+      line(arr,rim,s*.15);line(arr,milk,s*.083);
+      group(-s*.29,sy,1,-c.ang,()=>label(SYMBOLS[i],0,-1,s*.187,milk,900,'center',rim,1.3));
+    }else group(0,sy,1,-c.ang,()=>label(c.mist?'?':SYMBOLS[i],0,-s*.021,s*(c.mist?.38:.265),milk,900,'center',rim,s*.04));
     if(l>w*1.5){
       box(-w*.39,cy+s*.27,w*.78,l-s*1.22,s*.13,rim);
       box(-w*.33,cy+s*.32,w*.66,l-s*1.33,s*.095,'#ffffff75');
       group(0,s*.12,s/64,-c.ang,()=>{coin(0,0,.98);label('3',0,-1,13,navy,900);});
     }
-    if(skinOn(i)){group(-w*.34,b+s*.06,1,-c.ang,()=>label(CAT_INFO[i].skin,0,0,s*.36,ink));}
+    if(!c.mist&&skinOn(i)){group(-w*.34,b+s*.06,1,-c.ang,()=>label(CAT_INFO[i].skin,0,0,s*.36,ink));}
     if(c.bang&&now>c.bang&&now-c.bang<380)box(-w/2,b,w,l,s*.24,'#ff555e72','#d13744',2);
   });
+  if(grid&&S.trip&&c.scale>.75)roadBadge(c);
   if(c.bang && now>c.bang && now-c.bang<550)label('!',x+s*.38,y-s*.6,20,'#ff5f3b',900,'center','white',4);
 }
 function drawBoard(){
@@ -1297,11 +1743,12 @@ function drawHeader(now){
     }
     label('×'+Math.max(1,race.combo),297,t-1,19,'#923e28',900,'center','#fff7cc',3);
   }else{
-    label(daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+station(S.level),162,t-1,18,navy,900,'center',null,0,187);
+    label(daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+(S.trip?.name||station(S.level)),162,t-1,18,navy,900,'center',null,0,187);
     coin(274,t,.93);label(meta.coins,310,t-1,15,navy,800,'center',null,0,44);
   }
   box(16,y-23*k+3,358,45*k,16,'#64a9b2',navy,2);
   box(16,y-23*k,358,45*k,16,'#fffdf2',navy,2.2);
+  if(S.trip)return tripHeader(y,k);
   if(daily){
     label(S.level===1?'热身赛':'巅峰赛',68,y-1,16);
     label('道具各限一次',163,y-1,13,'#487085');
@@ -1337,7 +1784,7 @@ function drawTray(now){
     box(a.x-bufH*.55,bufY-2,b.x-a.x+bufH*1.1,bufH+4,10,'#fffde8bd','#60938c',1.4);
     for(let i=0;i<BUFFER_CAP;i++)dot(bufCenter(i).x,bufY+bufH/2,2,'#91b7ae');
   }else if(!S.buses.length){
-    const msg=S.aim?'点任意一辆车，抓齐同色三辆':danger?'还剩 '+(S.cap-count)+' 格，先消一组！':
+    const msg=S.trip?tripHint():S.aim?'点任意一辆车，抓齐同色三辆':danger?'还剩 '+(S.cap-count)+' 格，先消一组！':
       S.mode==='daily'?'今日挑战 · 长按小车预览路线':
       S.charge===2?'彩虹爪已就绪，点下方爪印选颜色':
       S.mode==='rush'?'连续三消叠加分数，槽满扣 5 秒':
@@ -1352,9 +1799,9 @@ function drawTools(now){
   const {foot,k}=L, rush=S.mode==='rush',daily=S.mode==='daily';
   for(const [i,key] of ['undo','pop','shuffle','extra'].entries()){
     const x=toolXs()[i],y=foot-10*k;
-    const n=rush||daily?(S.used[key]?0:1):meta.inv[key]+(key==='undo'?S.freeUndo:0);
+    const n=rush||daily||S.trip?(S.used[key]?0:1):meta.inv[key]+(key==='undo'?S.freeUndo:0);
     group(x,y,k,0,()=>{
-      const used=((daily||rush)&&!n) || (key==='extra'&&S.cap===8);
+      const used=((daily||rush||S.trip)&&!n) || (key==='extra'&&S.cap===8);
       ctx.globalAlpha=used ? .53 : 1;
       chip(-23,-23,46,46,13,'#fffcf3','#e2c296',3);
       badgeArt(key,0,0,.84);
@@ -1364,7 +1811,7 @@ function drawTools(now){
     });
   }
   if(!daily)group(195,foot-16*k,k,0,()=>{
-    const lit=S.charge===2;
+    const lit=S.charge===2&&(!S.trip||S.slots.length>=4);
     if(lit){dot(0,0,41+Math.sin(now/170)*2,'#ffb6236b');star(37,-22,8,'#fff4b1',navy,1.4,4);star(-37,15,6,'#fdfcff',navy,1.4,4);}
     dot(0,4,35,'#d78138',navy,2.7);dot(0,0,35,lit?'#ffde55':'#fff9e1',navy,2.7);
     for(const [a,c] of ['#ff6a57','#f9bb25','#51cfa3','#4aabfa','#a988f7'].entries()){
@@ -1372,12 +1819,13 @@ function drawTools(now){
     }
     paw(0,1,1.27,lit?'#a955cd':'#7485a5',-.1);
     for(const i of [0,1]) box(-17+i*18,18,16,6,3,S.charge>i?'#10c891':'#e6e1d1',navy,1);
-    label(S.aim?'取消抓取':lit?'彩虹爪！':'彩虹爪',0,46,14,lit?'#9d3f80':navy,900);
+    label(S.aim?'取消抓取':S.trip&&S.grabs?'已使用':lit?'彩虹爪！':'彩虹爪',0,46,14,lit?'#9d3f80':navy,900);
   });
 }
 function drawHand(now){
-  if(!S.tutorial || S.over || S.matches || S.aim)return;
-  const c=freeCars().find(c=>c.color===S.order);if(!c)return;
+  const lesson=S.trip&&(S.level===1||S.level===6)&&!S.moves;
+  if(!(lesson||S.tutorial)||S.over||S.matches||S.aim)return;
+  const c=lesson?S.grid[0]:freeCars().find(c=>c.color===S.order);if(!c)return;
   const p=homeOf(c);
   group(p.x+15,p.y+22+Math.sin(now/185)*3,.75,-.3,()=>{
     path([[-5,0],[-5,-14],[-5,-23,4,-23,4,-14],[4,-3],[18,-3,20,5],[18,17],[14,21],[0,21],[-11,9],[-17,1,-12,-2,-5,4],[]],milk,navy,2.7);
@@ -1400,7 +1848,7 @@ function rushBoard(wave){
 }
 let race=null, bestScore=Number(store.get('rushBest',0))||0, home=true;
 function chooseOrder(){
-  if(S.mode==='daily')return null;
+  if(S.mode==='daily'||S.trip)return null;
   if(S.tutorial&&S.matches===0&&!S.reshuffled)return 0;
   // 优先选择近期能接齐的订单，同分用关号轮换。
   const counts=Array(7).fill(0),free=freeCars();
@@ -1416,7 +1864,7 @@ function finishTrio(trio,order,grab=false){
   S.combo=S.lastClear && now-S.lastClear<3000 ? S.combo+1:1;
   S.lastClear=now;S.matches++;
   if(grab){S.charge=0;S.aim=false;S.grabs++;trial.mark('rainbow',String(color));}
-  else if(S.mode!=='daily')S.charge=Math.min(2,S.charge+(hit?2:1));
+  else if(S.mode!=='daily'&&(!S.trip||!S.grabs))S.charge=Math.min(2,S.charge+(hit?2:1));
   if(hit){S.orders++;trial.mark('order_hit',String(color));}
   for(const [i,c] of trio.entries()){
     const p=slotCenter(grab?Math.floor(S.cap/2)+i-1:order.indexOf(c),S.cap);
@@ -1440,7 +1888,7 @@ function finishTrio(trio,order,grab=false){
   } else {
     if(hit){meta.coins+=5;save();}
     bus.caption=hit?'接单成功  +5 金币':grab?'彩虹爪！':S.combo>1?'连击 ×'+S.combo:'出发啦！';
-    onBusClear(bus,bus.cx,L.trayY-79);
+    if(!S.trip)onBusClear(bus,bus.cx,L.trayY-79);
   }
   S.order=chooseOrder();
   if(S.charge===2 && S.tutorial && S.matches===1)beep(1050,.18,'triangle',.07,.24);
@@ -1448,19 +1896,24 @@ function finishTrio(trio,order,grab=false){
 function togglePaw(){
   if(S.over||S.mode==='daily')return;
   trial.touch();press=null;
-  if(S.charge<2){toast('普通三消充 1 格，按单三消充 2 格');return;}
+  if(S.trip&&S.grabs)return toast('本站彩虹爪已经用过了');
+  if(S.charge<2){toast(S.trip?'三消两次充满，槽内有 4 辆时可用':'普通三消充 1 格，按单三消充 2 格');return;}
+  if(S.trip&&S.slots.length<4)return toast('槽内至少有 4 辆车时可用');
   S.aim=!S.aim;
   if(S.aim)beep(820,.12,'triangle');
 }
 function grabColor(c){
   if(!S.aim||S.charge<2||S.over||!c)return;
-  const pool=[...S.slots,...S.buffer,...S.cars.filter(a=>a.state==='grid')].filter(a=>a.color===c.color);
-  if(!pool.includes(c)||pool.length<3)return;
+  if(S.trip&&S.slots.length<4){S.aim=false;return;}
+  if(S.trip&&!S.slots.includes(c))return toast('点下方槽位里的车');
+  const pool=[...S.slots,...S.buffer,...S.cars.filter(a=>a.state==='grid')].filter(a=>a.color===c.color&&!locked(a)&&!a.mist);
+  if(!pool.includes(c)||pool.length<3)return toast('同色车仍在雾中或上锁，换个颜色试试');
+  if(S.trip){S.moves++;S.train=0;S.comboUntil=0;}
   const trio=[c,...pool.filter(a=>a!==c).slice(0,2)];
-  for(const a of trio)if(a.state==='grid')a.cells.forEach(k=>S.grid[k]=null);
+  for(const a of trio)if(a.state==='grid'){releaseCars(a);a.cells.forEach(k=>S.grid[k]=null);}
   S.slots=S.slots.filter(a=>!trio.includes(a));
   S.buffer=S.buffer.filter(a=>!trio.includes(a));
-  finishTrio(trio,[],true);checkEnd();
+  finishTrio(trio,[],true);settleMove();
 }
 function drawRays(now){
   S.rays=S.rays.filter(r=>now-r.start<580);
@@ -1534,6 +1987,16 @@ function rushIntro(){
   $('#noRush').onclick=showHome;
 }
 function rules(back){
+  if(home||S.trip){
+    openDialog(`<div class="eyebrow">猫咪救援队</div><h2>帮小猫赶上巴士</h2>
+      <div class="guide"><b>01　看箭头，凑三辆</b><br>点前方畅通的车，长按看路线。三辆同色自动消除，七格塞满就会堵车。<br><br>
+      <b>02　跟上闪电车队</b><br>标有闪电的车一旦通路就会自动出发。剩最后一格时，只有能三消的车会自动跟上。<br><br>
+      <b>03　给小猫让路</b><br>看到黄色车道时，把车道上的车开走就能救猫。全部小猫到站即可过关。双箭头车点哪端往哪开，钥匙车开启红锁，问号车出路畅通时显色。<br><br>
+      <b>04　最后一招</b><br>三消两次且槽内有至少四辆车时，点彩虹爪再点槽内的车。每站一次，锁车和雾车不能抓。下方四个道具每种免费一次，用道具最多两星，复活后一星。<br><br>
+      首页「经典」可继续原有闯关，使用金框订单和原存档。</div>
+      <button class="btn primary" id="gotIt">知道了</button>`);
+    $('#gotIt').onclick=back;return;
+  }
   openDialog(`<div class="eyebrow">新手指南</div><h2>把小猫送回家</h2>
   <div class="guide"><b>01　看箭头出车</b><br>轻点小车，前方没有车就能开走。长按可看路线。凑齐 3 辆同色车就能发车，7 格全满就会被堵住。<br><br>
   <b>02　按单三消</b><br>金框标出下一单。先消指定颜色，彩虹爪充两格，闯关还加 5 金币。消其他颜色充一格，订单随每次三消刷新。<br><br>
@@ -1545,8 +2008,8 @@ function rules(back){
 function pauseGame(){
   if(S.over||home)return;
   press=null;
-  openDialog(`<div class="eyebrow">${S.mode==='rush'?'限时冲刺':S.mode==='daily'?'每日挑战':'海岛快线'}</div><h2>靠站休息</h2>
-    <p>${S.mode==='rush'?'剩余 '+Math.ceil(race.left/1000)+' 秒 · '+race.score+' 分':'还要送走 '+remaining()+' 辆车'}<br>重开或返回海港会结束本局</p>
+  openDialog(`<div class="eyebrow">${S.mode==='rush'?'限时冲刺':S.mode==='daily'?'每日挑战':S.trip?'猫咪救援队':'海岛快线'}</div><h2>靠站休息</h2>
+    <p>${S.mode==='rush'?'剩余 '+Math.ceil(race.left/1000)+' 秒 · '+race.score+' 分':S.lanes.length?'黄道上还有 '+stillBlocking()+' 辆车':'还要送走 '+remaining()+' 辆车'}<br>重开或返回海港会结束本局</p>
     <button class="btn primary" id="resume">继续游戏</button><button class="btn ghost" id="how">玩法说明</button>
     <button class="btn ghost" id="reset">重新开始</button><button class="btn ghost" id="leave">返回海港</button>`);
   $('#resume').onclick=closeDialog;$('#how').onclick=()=>rules(pauseGame);
@@ -1586,19 +2049,21 @@ function dimsOf(c){
 }
 
 // ---------- 规则 ----------
-function blockerOf(c){ return BoardRules.ray(S.cfg,c,k=>S.grid[k]); }
 function freeCars(){ return S.cars.filter(c => c.state==='grid' && !blockerOf(c).car); }
 
-function tapGridCar(c){
+function tapGridCar(c,side,auto=false){
   if(S.slots.length >= S.cap) return;
-  const b = blockerOf(c);
+  if(locked(c))return toast('先开走带钥匙的车');
+  const b=blockerOf(c,side);
   if(b.car){
     // 冲到挡路车前再弹回来
-    c.bump = {t: performance.now(), dist: Math.max(0.14, b.steps) * L.cell};
+    c.bump = {t: performance.now(), dir:b.dir, dist: Math.max(0.14, b.steps) * L.cell};
     b.car.bang = performance.now() + 110;
     setTimeout(sfx.bonk, 100);
     return;
   }
+  beginMove(c,auto);c.dir=b.dir;c.bump=null;
+  releaseCars(c);
   const d = DIRS[c.dir], h = homeOf(c);
   const out = b.steps + 0.6 + (c.len-1)*0.5;
   c.path = [{x: h.x + d.dx*out*L.cell, y: h.y + d.dy*out*L.cell}];
@@ -1611,6 +2076,7 @@ function tapGridCar(c){
 }
 function tapBufferCar(c){
   if(S.slots.length >= S.cap){ toast('槽位已满'); return; }
+  if(S.trip){S.moves++;S.train=0;S.comboUntil=0;}
   S.buffer.splice(S.buffer.indexOf(c),1);
   sfx.go();
   insertSlot(c);
@@ -1620,8 +2086,7 @@ function insertSlot(c){
   const {ordered,trio,slots} = BoardRules.place(S.slots,c);
   S.slots = slots;
   if(trio.length)finishTrio(trio,ordered);
-
-  checkEnd();
+  settleMove();
 }
 
 // 猫咪巴士：开进来 → 3 只猫上车 → 开走
@@ -1638,18 +2103,19 @@ function busDims(){
 function remaining(){ return BoardRules.remaining(S); }
 function checkEnd(){
   if(S.over) return;
-  const result = BoardRules.result(S);
+  const result = rescueComplete()?'won':BoardRules.result(S);
   if(result==='playing') return;
   const board=S, win=result==='won';
   board.over=true;board.aim=false;
   if(board.mode==='rush'){advanceRush(win);return;}
-  if(win) trial.win(board.mode==='level' ? levelStars() : null);
+  if(win&&S.trip){board.endedAt=performance.now();recordTrip();}
+  if(win) trial.win(board.mode==='level'||S.trip ? levelStars() : null);
   else trial.fail(remaining());
   // 立即落盘，等巴士动画结束再显示。已离开或切关时，旧回调不能结算新棋盘。
   setTimeout(()=>{
-    if(S!==board || !board.over || !mask.hidden) return;
+    if(S!==board || home || !board.over || !mask.hidden) return;
     if(win) showWin(); else showLose();
-  },win ? 1400 : 500);
+  },win ? (board.trip&&board.level===10?2950:1400) : 500);
 }
 
 // ---------- 道具 ----------
@@ -1677,13 +2143,16 @@ function popToBuffer(n){
   moved.forEach(c => { c.state='buffer'; c.path=[]; S.buffer.push(c); });
   S.history = S.history.filter(h => h.state==='slot');
 }
-function applyProp(key){ S.assisted=true; PROPS[key].run(); trial.mark('prop',key); }
+function applyProp(key){
+  S.assisted=true;PROPS[key].run();trial.mark('prop',key);
+  if(S.trip){S.train=0;S.comboUntil=0;S.aim=false;settleMove();}
+}
 function useProp(key){
   if(!S || S.over || !mask.hidden) return;
   trial.touch();
   const p = PROPS[key];
-  if(S.mode==='rush'){
-    if(S.used[key])return toast('本次冲刺已经用过了');
+  if(S.mode==='rush'||S.trip){
+    if(S.used[key])return toast('本局已经用过了');
     if(!p.can())return toast(p.why);
     S.used[key]=true;applyProp(key);return;
   }
@@ -1786,10 +2255,11 @@ function openDialog(html){
 }
 function closeDialog(){
   mask.hidden=true;dialog.innerHTML='';$('#pad').hidden=false;
-  trial.setModal(false);resumeClock();
+  trial.setModal(!!(!home&&S?.rolling));resumeClock();resumeConvoy();
 }
 function showWin(){
   sfx.win();
+  if(S.trip)return showTripWin();
   if(S.mode === 'daily') return S.level === 1 ? showDailyWarmupWin() : showDailyWin();
   showLevelWin();
 }
@@ -1806,6 +2276,7 @@ function breakStreak(){
 }
 function restartCurrent(){
   trial.leave('restart');
+  if(S.trip)return newGame(S.level,'rescue');
   closeDialog();
   if(S.mode === 'daily'){
     if(S.level === 2){ meta.daily.attempts++; save(); }
@@ -1818,9 +2289,9 @@ function restartCurrent(){
 function showLose(){
   if(S.loseSfx !== S.revives){ sfx.lose(); S.loseSfx = S.revives; } // 从广告/分享返回时不重复播放
   const daily = S.mode === 'daily';
-  const left = remaining();
-  const pct = Math.round((1 - left / S.total) * 100);
-  const title = pct >= 60 ? `只差 ${left} 辆车！` : '槽位塞满啦！';
+  const left=S.lanes.length?stillBlocking():remaining();
+  const pct = Math.round((1-left/(S.lanes.length?S.goal:S.total))*100);
+  const title=S.lanes.length?`黄道还剩 ${left} 辆！`:pct >= 60 ? `只差 ${left} 辆车！` : '槽位塞满啦！';
   const tip = pct >= 60 ? `你已经完成了 ${pct}%，再坚持一下就能过关` : `已完成 ${pct}%，先挑能凑齐三辆的颜色点哦`;
   const COST = 60;
   // 阶梯复活：看广告 → 分享求助 → （闯关模式）金币
@@ -1831,7 +2302,7 @@ function showLose(){
   else if(S.revives === 0) btn = `<button class="btn ad" id="revive">模拟视频复活（移出 ${Math.min(room,3)} 辆车）</button>`;
   else if(S.revives === 1) btn = '<button class="btn primary" id="revive">模拟分享求助复活</button>';
   else if(S.revives === 2 && !daily) btn = `<button class="btn primary" id="revive" ${meta.coins < COST ? 'disabled' : ''}>${COIN} ${COST} 金币复活</button>`;
-  openDialog(`<div class="big">😿</div><h2>${title}</h2><p>${tip}${!daily && meta.winStreak >= 2 ? `<br><b style="color:#EF4F4F">重开或返回首页将中断 🔥${meta.winStreak} 连胜！</b>` : ''}</p>${matcha}${btn}
+  openDialog(`<div class="big">😿</div><h2>${title}</h2><p>${tip}${S.mode==='level' && meta.winStreak >= 2 ? `<br><b style="color:#EF4F4F">重开或返回首页将中断 🔥${meta.winStreak} 连胜！</b>` : ''}</p>${matcha}${btn}
     <button class="btn ghost" id="retry">${daily && S.level === 2 ? '再挑战一次' : '重新开始'}</button>
     <button class="btn ghost" id="home">返回首页</button>`);
   const doRevive = way => {
@@ -1841,6 +2312,7 @@ function showLose(){
     popToBuffer(3);
     trial.revive(way);
     closeDialog();
+    if(S.trip){S.train=0;settleMove();}
   };
   const mt = $('#matcha');
   if(mt) mt.onclick = () => { doRevive('matcha'); toast('🍵 抹茶：慢慢来，不着急～'); };
@@ -1853,7 +2325,7 @@ function showLose(){
     else rv.onclick = () => { meta.coins -= COST; save();  doRevive('coins'); };
   }
   $('#retry').onclick = restartCurrent;
-  $('#home').onclick = () => { if(!daily) breakStreak(); showHome(); };
+  $('#home').onclick = () => { if(S.mode==='level')breakStreak(); showHome(); };
 }
 
 // ---------- 每日挑战 ----------
@@ -1967,7 +2439,7 @@ function showTrial(){
         <div class="t-meter">${[t.won,t.lost,t.left].map(n=>`<i style="width:${100*n/(t.starts||1)}%"></i>`).join('')}</div>
         <div class="t-kpis">${group(t.starts,'开局')}${group(t.won,'通关')}${group(t.lost,'终败')}${group(t.left,'中断')}${group(t.revives,'复活')}</div>
       </div>
-      <div class="t-note">完成 ${x.orders} 单 · 彩虹爪 ${x.grabs} 次<br>冲刺 ${x.rush.starts} 局 · 最高 ${x.rush.best} 分，单独计分。</div>
+      <div class="t-note">猫咪上车 ${x.rescued} 次 · 连锁 ${x.chains} 次 · 最长 ${x.bestChain} 辆<br>完成 ${x.orders} 单 · 彩虹爪 ${x.grabs} 次<br>冲刺 ${x.rush.starts} 局 · 最高 ${x.rush.best} 分，单独计分。</div>
       <div class="t-line"><h3>关卡表现</h3><small>通关局数 ÷ 开局数</small></div>
       ${levelRows ? `<table><thead><tr><th>关卡</th><th>开局</th><th>通关</th><th>终败</th><th>槽满</th><th>通过率</th></tr></thead><tbody>${levelRows}</tbody></table>`
         : '<div class="t-empty">开始闯关或挑战后，这里会显示每关成绩。</div>'}
@@ -2063,10 +2535,12 @@ function townNext(){
   return {icon, name, cost};
 }
 function showTown(back=closeDialog){
+  const members=residents();
+  const crew=members.length?`<div class="townCrew"><div class="crew compact">${crewFaces(members)}</div><small>救援队带回了 ${members.length} 只猫咪 · ${members.map(c=>c[1]).join('、')}</small></div>`:'';
   const a = TOWN[meta.town.area];
   if(!a){
-    openDialog(`<div class="big">🏙️</div><h2>小镇全部建成！</h2><p>新区域敬请期待</p><button class="btn ghost" id="tBack">返回</button>`);
-    $('#tBack').onclick = back; return;
+    openDialog(`<div class="big">🏙️</div><h2>小镇全部建成！</h2>${crew}<p>新区域敬请期待</p><button class="btn ghost" id="tBack">返回</button>`);
+    portraits();$('#tBack').onclick = back; return;
   }
   const built = meta.town.built.length, nxt = townNext();
   const tiles = a.items.map(([icon, name, cost], i) => {
@@ -2075,10 +2549,12 @@ function showTown(back=closeDialog){
       <span class="ti">${icon}</span><small>${done ? name : isNext ? `⭐${cost}` : '🔒'}</small></div>`;
   }).join('');
   openDialog(`<h2>🏘️ ${a.name}</h2><p>区域 ${meta.town.area + 1}/${TOWN.length} · 已建 ${built}/${a.items.length} · 建完奖励 ${COIN} ${a.reward}</p>
+    ${crew}
     <div class="town" style="background:${a.bg}">${tiles}</div>
     <p class="mini">闯关通关得 1–3 颗星：过关 1 星，不复活 2 星，不用道具也不复活 3 星</p>
     <button class="btn primary" id="build" ${meta.stars >= nxt.cost ? '' : 'disabled'}>建造 ${nxt.icon} ${nxt.name}（⭐${nxt.cost}，现有 ⭐${meta.stars}）</button>
     <button class="btn ghost" id="tBack">返回</button>`);
+  portraits();
   $('#build').onclick = () => {
     meta.stars -= nxt.cost; meta.town.built.push(built);
     let msg = `🎉 ${nxt.name} 建好了！`;
@@ -2329,7 +2805,7 @@ function installControls(){
     b.id=id;b.type='button';b.setAttribute('aria-label',title);
     b.style.cssText='left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%;';
     b.onclick=()=>{
-      if(!mask.hidden || !home&&S.over)return;
+      if(!mask.hidden||!home&&(S.over||S.rolling&&id!=='gamePause'&&id!=='gameAudio'))return;
       if(race){tickRush();if(!race.left){finishRush();return;}}
       press=null;fn();
     };
@@ -2338,13 +2814,16 @@ function installControls(){
   function sound(){meta.sound=!meta.sound;save();beep(620);}
   if(home){
     const {k,start,second,top,nav}=homeLayout();
-    area('hLevel','闯关，第 '+meta.level+' 站',27,start-3,336,70*k+7,()=>newGame(meta.level));
+    area('hRescue','猫咪救援队，进入救援',27,start-3,336,70*k+7,()=>{
+      const n=nextStop();if(n>10)showMap();else newGame(n,'rescue');
+    });
+    area('hMap','救援地图，选择站点',192,top-21,90,42,showMap);
     area('hRush','60 秒冲刺',29,second-3,161,69*k+6,rushIntro);
     area('hDaily','每日挑战',200,second-3,161,69*k+6,startDaily);
     area('hHelp','玩法说明',284,top-22,45,45,()=>rules(showHome));
     area('hAudio','声音开关',334,top-22,45,45,sound);
-    const sections=[['hTown','小镇',showTown],['hWard','装扮',showWardrobe],['hDex','图鉴',showDex],['hRank','排行',showRanking]];
-    sections.forEach(([id,name,fn],i)=>area(id,name,24+i*87.3,nav-18*k,80,71*k,()=>fn(showHome)));
+    const sections=[['hLevel','经典闯关',()=>newGame(meta.level)],['hTown','小镇',showTown],['hWard','装扮',showWardrobe],['hDex','图鉴',showDex],['hRank','排行',showRanking]];
+    sections.forEach(([id,name,fn],i)=>area(id,name,19+i*71,nav-18*k,68,71*k,()=>fn(showHome)));
     area('hTrial','内测记录和 CSV 导出',74,H-44*k,242,44*k,showTrial);
   } else {
     const {k,foot}=L;
@@ -2370,14 +2849,14 @@ function localXY(e){
   return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
 }
 canvas.addEventListener('pointerdown',e=>{
-  if(home||!S||S.over||!mask.hidden||e.isPrimary===false)return;
+  if(home||!S||S.over||S.rolling||!mask.hidden||e.isPrimary===false)return;
   if(race){tickRush();if(!race.left){finishRush();return;}}
   trial.touch();press=null;
   const {x,y}=localXY(e);
   const b=hitBuffer(x,y), c=hitGrid(x,y);
   if(S.aim){grabColor(b||c||hitSlot(x,y));return;}
   if(b){tapBufferCar(b);return;}
-  if(c)press={car:c,t:performance.now(),preview:false,x,y};
+  if(c)press={car:c,side:pickedEnd(c,x,y),t:performance.now(),preview:false,x,y};
 });
 canvas.addEventListener('pointerup',e=>{
   if(!press||e.isPrimary===false)return;
@@ -2385,7 +2864,7 @@ canvas.addEventListener('pointerup',e=>{
   if(race){tickRush();if(!race.left){finishRush();return;}}
   const q=localXY(e);
   if(!p.preview && !home && mask.hidden && !S.over && p.car.state==='grid' &&
-    Math.hypot(p.x-q.x,p.y-q.y)<L.cell*.8)tapGridCar(p.car);
+    Math.hypot(p.x-q.x,p.y-q.y)<L.cell*.8)tapGridCar(p.car,p.side);
 });
 for(const ev of ['pointercancel','pointerleave'])canvas.addEventListener(ev,()=>{press=null;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -2420,7 +2899,7 @@ function catFace(cx, cy, s, color){
   ctx.beginPath(); ctx.arc(cx - s*0.15, cy - s*0.03, s*0.06, 0, Math.PI*2); ctx.arc(cx + s*0.15, cy - s*0.03, s*0.06, 0, Math.PI*2); ctx.fill();
 }
 function drawPreview(c){
-  const d = DIRS[c.dir], b = blockerOf(c);
+  const b=blockerOf(c,press?.side),d=DIRS[b.dir];
   const f = cellCenter(c.fy*S.cfg.cols + c.fx);
   const sx = f.x + d.dx*L.cell*0.45, sy = f.y + d.dy*L.cell*0.45;
   const len = b.car ? b.steps*L.cell + L.cell*0.1 : (b.steps + 0.6)*L.cell;
@@ -2500,7 +2979,9 @@ function frame(now){
         bus.fx = true;
         sfx.clear(bus.combo);
         burst(cx, bd.y, PALETTE[bus.color]);
+        if(S.trip)S.floats=S.floats.filter(f=>!f.caption);
         floatText(Math.max(83,Math.min(W-83,cx)),bd.y-bd.h*.64,bus.caption,'#f3553e',17);
+        if(S.trip)S.floats.at(-1).caption=true;
       }
       bus.done = t > 1.25;
     }
@@ -2547,7 +3028,7 @@ function frame(now){
     // 绘制
     ctx.clearRect(0,0,W,H);
     drawBackdrop(now);drawHeader(now);
-    drawBoard();drawTray(now);drawTools(now);
+    drawBoard();if(S.trip)paintLanes(now);drawTray(now);drawTools(now);
     const gridCars = S.cars.filter(c => c.state==='grid');
     gridCars.forEach(c => drawCar(c, now));
     if(press && press.preview && press.car.state==='grid') drawPreview(press.car);
@@ -2556,7 +3037,13 @@ function frame(now){
     const rest = S.cars.filter(c => c.state==='slot' || c.state==='buffer' || c.state==='die');
     rest.filter(c => !c.path.length).forEach(c => drawCar(c, now));
     // 临时区可随时点回槽位，有车时让巴士避开这排点击目标。
-    if(!S.buffer.length)S.buses.forEach(drawBus);
+    if(!S.buffer.length){
+      // 连锁时只画最后一辆进站的巴士，其他车仍按原时序结算。
+      if(S.trip){
+        const bus=S.buses.filter(b=>now>=b.start).at(-1);
+        if(bus)drawBus(bus);
+      }else S.buses.forEach(drawBus);
+    }
     rest.filter(c => c.path.length).forEach(c => drawCar(c, now));
     for(const p of S.particles){
       ctx.globalAlpha = Math.max(0, p.life/p.max); ctx.fillStyle = p.color;
@@ -2567,6 +3054,8 @@ function frame(now){
       ctx.globalAlpha = Math.max(0, Math.min(1, f.life)); ctx.fillStyle = f.color;
       label(f.text,Math.max(86,Math.min(W-86,f.x)),f.y,f.size,f.color,900,'center',milk,4);
     }
+    ctx.globalAlpha=1;
+    if(S.trip)rescueActors(now);
     if(race&&S.over&&!race.done){
       const cleared=remaining()===0;
       box(78,H*.43-25,234,51,24,navy,milk,2);
@@ -2586,7 +3075,7 @@ requestAnimationFrame(frame);
 showHome();
 
 // 调试入口：控制台里 mlgc.go(5) 跳关
-window.mlgc = { rush(){beginRush();}, trial:()=>Trial.summarize(trial.read()), go(n){ closeDialog(); newGame(n); }, daily(stage){ ensureDaily(); closeDialog(); newGame(stage, 'daily'); }, setToday(d){ todayOverride=d;ensureDaily();applyTheme(); }, theme(i){ themeOverride=THEMES[i]?i:-1;applyTheme(); }, state: () => S, meta, freeCars: () => freeCars(), blockerOf: c => blockerOf(c),
+window.mlgc = { rescue(n=1){if(TRIPS[n-1])newGame(n,'rescue');}, rush(){beginRush();}, trial:()=>Trial.summarize(trial.read()), go(n){ closeDialog(); newGame(n); }, daily(stage){ ensureDaily(); closeDialog(); newGame(stage, 'daily'); }, setToday(d){ todayOverride=d;ensureDaily();applyTheme(); }, theme(i){ themeOverride=THEMES[i]?i:-1;applyTheme(); }, state: () => S, meta, freeCars: () => freeCars(), blockerOf: c => blockerOf(c),
   // 自动化测试用：页面在后台时 rAF 不触发，可手动推进若干毫秒
   pump(ms){ const end = performance.now() + ms; while(performance.now() < end){ const s = performance.now(); while(performance.now() - s < 16){} drawOnly = true; frame(performance.now()); drawOnly = false; } } };
 })();
