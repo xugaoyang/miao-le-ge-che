@@ -45,7 +45,7 @@ function game({surface=null,storage=new Storage(),w=390,h=844,ratio=1,day='2026-
       addEventListener:(k,f)=>(handlers[k]??=[]).push(f),emit:(k,e={})=>(handlers[k]||[]).forEach(fn=>fn(e)),
       click(){if(this.onclick)this.onclick();else this.emit('click');}};
   }
-  for(const [,id] of html.split('<script>')[0].matchAll(/\bid="([\w-]+)"/g))ids.set(id,el(id));
+  for(const [,id] of html.split('<script>')[0].matchAll(/\bid="([^"]+)"/g))ids.set(id,el(id));
   const doc=Object.assign(el('document'),{body:el('body'),hidden:false,createElement:el,querySelector:s=>ids.get(s.slice(1))||null});
   class Clock extends Date{constructor(...a){super(...(a.length?a:[wall+ms]));}static now(){return wall+ms;}}
   const env={...el('window'),document:doc,localStorage:storage,Date:Clock,devicePixelRatio:ratio,navigator:{},
