@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>喵了个车 · 猫咪救援队 v0.6</title>
+<title>喵了个车 · 猫咪救援队 v0.7</title>
 <meta name="theme-color" content="#183d54">
 <style>
   :root{
@@ -199,6 +199,10 @@
   @media(max-width:355px){.stop{gap:4px;padding:7px 4px}.stop span{width:23px;height:23px;font-size:11px}.stop b{font-size:12px}}
 
 
+  .swift{margin:10px 0;color:#7c4615;background:#ffdf7d;border:2px solid #e99c3b;font-weight:850;font-size:14px;line-height:32px;border-radius:20px}
+  .mapTabs{display:flex;gap:7px;margin:14px 0 16px}
+  .mapTabs button{flex:1;padding:10px 2px;font:inherit;font-size:13px;font-weight:800;color:#546281;background:#efeef9;border:none;border-radius:13px;cursor:pointer}
+  .mapTabs button[aria-pressed=true]{background:#1a4861;color:#fff9e8}
 </style>
 </head>
 <body>
@@ -215,7 +219,7 @@
 
 // 仅在玩家实际进入关卡后记录。每局一个键，只改写当前局，避免覆盖其他标签页的历史。
 const Trial = (() => {
-  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.6-t1';
+  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.7-t1';
   const placements = {revive:'复活', prop:'闯关道具', daily_prop:'挑战道具', double:'双倍金币'};
   const formats = {level:'闯关', daily:'挑战',rush:'冲刺',rescue:'救援'};
   const pad = n => String(n).padStart(2,'0');
@@ -393,6 +397,7 @@ const Trial = (() => {
     const total = bucket(), levels = new Map(), days = new Set(), sessions = new Set();
     const ads = Object.fromEntries(Object.keys(placements).map(p=>[p,{offer:0,start:0,complete:0,cancel:0,grant:0}]));
     let inter=0, closed=0, shares=0,orders=0,grabs=0,rescued=0,chains=0,bestChain=0;
+    let trips=0,allSaved=0,early=0,autoDepart=0,whistles=0,spared=0,swift=0;
     const rush={starts:0,finished:0,best:0,ms:0};
     for(const r of snapshot.runs){
       // 计时模式单独计纪录，不参与解谜通过率。
@@ -400,6 +405,15 @@ const Trial = (() => {
         if(name==='order_hit')orders++;
         if(name==='rainbow')grabs++;
         if(name==='cat_rescue')rescued++;
+        if(name==='whistle_use')whistles++;
+        if(name==='swift_rescue')swift++;
+        if(name==='rescue_left'&&Number(detail)>=4)spared++;
+        if(name==='rescue_result'){
+          trips++;
+          if(detail==='all')allSaved++;
+          if(detail==='choice')early++;
+          if(detail==='full')autoDepart++;
+        }
         if(name==='convoy'){chains++;bestChain=Math.max(bestChain,Number(detail)||0);}
       }
       if(r.mode==='rush'){
@@ -437,7 +451,7 @@ const Trial = (() => {
       return naturalDay(snapshot.day)>target ? '未回访' : '待观察';
     }
     const rows = [...levels.values()].sort((a,b)=>a.mode===b.mode ? a.level-b.level : a.mode.localeCompare(b.mode));
-    return {rush,orders,grabs,rescued,chains,bestChain,total,levels:rows,ads,inter,closed,shares,first,days:days.size,sessions:sessions.size,
+    return {rush,orders,grabs,rescued,chains,bestChain,trips,allSaved,early,autoDepart,whistles,spared,swift,total,levels:rows,ads,inter,closed,shares,first,days:days.size,sessions:sessions.size,
       d1:retention(1),d7:retention(7)};
   }
 
@@ -469,6 +483,9 @@ const Trial = (() => {
     overview('冲刺开局',x.rush.starts,'局'); overview('冲刺结束',x.rush.finished,'局');
     overview('冲刺最高分',x.rush.best,'分');overview('冲刺有效时长',x.rush.ms/1000,'秒');
     overview('猫咪上车次数',x.rescued,'次');overview('连锁发车',x.chains,'次');overview('最长连锁',x.bestChain,'辆');
+    for(const [label,count] of [['有猫通关',x.trips],['全员获救',x.allSaved],['主动发车',x.early],['槽满保底',x.autoDepart],['场内余车至少四辆',x.spared],['使用救援哨',x.whistles],['快救达成',x.swift]]){
+      overview(label,count,'次');
+    }
     overview('完成订单',x.orders,'单');overview('彩虹爪使用',x.grabs,'次');
     overview('首次游玩',x.first); overview('活跃天数',x.days,'天'); overview('会话数',x.sessions,'次');
     overview('D1',x.d1); overview('D7',x.d7); overview('模拟分享成功',x.shares,'次');
@@ -718,7 +735,7 @@ const store = {
 };
 const meta = {
   level: store.get('level', 1),
-  rescue: store.get('rescue06',{})||{},
+  rescue: store.get('rescue07',null)||store.get('rescue06',{})||{},
   coins: store.get('coins', 0),
   inv: store.get('inv', {undo:0, pop:0, shuffle:0, extra:0}),
   dex: store.get('dex', [0,0,0,0,0,0,0]),
@@ -737,7 +754,7 @@ const meta = {
   seenLong: store.get('seenLong', false),
   adViews: 0, interstitials: 0, shares: 0,
 };
-function save(){ store.set('rescue06',meta.rescue); ['level','coins','inv','dex','dexClaimed','gift','sound','province','daily','streak','contrib','skins','tyDate','stars','town','winStreak','seenLong'].forEach(k => store.set(k, meta[k])); }
+function save(){ store.set('rescue07',meta.rescue); ['level','coins','inv','dex','dexClaimed','gift','sound','province','daily','streak','contrib','skins','tyDate','stars','town','winStreak','seenLong'].forEach(k => store.set(k, meta[k])); }
 
 // 日期（本地时区）；调试时可用 mlgc.setToday('2026-12-01') 覆盖
 let todayOverride = '';
@@ -797,9 +814,9 @@ function boardToast(message,delay,duration){
   setTimeout(()=>{if(!home&&S===board&&!board.over)toast(message,duration);},delay);
 }
 
-// 行号从 0 开始。每格是颜色、车头、机关。! 跟车，k 钥匙，l 锁，? 雾，= 与 | 可双向行驶。
+// 行号从 0 开始。每格是颜色、车头、机关。b 长车，# 是第二格。! 跟车，k 钥匙，l 锁，? 雾，= 与 | 可双向行驶。
 const TRIPS = [
-  {name:"汽笛初响", hint:"点左上角橘车，带动闪电车队", pets:[],
+  {name:"汽笛初响", hint:"点左上角橘车，救出泡芙", pets:[[1,"泡芙",5]],
    board:[
      "0< 0<! 0<! .",
      "1^ . 2^ 3>",
@@ -807,7 +824,7 @@ const TRIPS = [
      ". 2v 3v .",
      "1v . . ."
    ]},
-  {name:"最后一格", hint:"先凑三辆同色，给下一组留位", pets:[],
+  {name:"最后一格", hint:"先发绿车，给团子让路", pets:[[1,"团子",2]],
    board:[
      "3< 3<! 3<! . 0>",
      "1< 2< 4^ 0v 4>",
@@ -815,32 +832,32 @@ const TRIPS = [
      "0< 4> 1v 2v .",
      "1v . 0> 1> 2>"
    ]},
-  {name:"礁石浅滩", hint:"清空黄道，让橘子上车", pets:[[2,"橘子",0]],
+  {name:"礁石浅滩", hint:"先开左边的橘车，试试六连发", pets:[[2,"橘子",0]],
    board:[
-     "1< 2^ 2^ . 1>",
-     "0< 0<! 0<! 2^ 0>",
-     "1^ 0^ 3< 0v 3>",
-     "1< . 2< 1v 2>",
-     "2v . . 3v 1>"
+     "3< 3^ 0^ 3^ 2^ 2>",
+     "0< 0<! 0<! 1<! 1<! 1<!",
+     "2^ 0< . 1^ . 2>",
+     "1v . 1v . 2v 3>",
+     "2v 3v . . 0v 3>"
    ]},
   {name:"双向街口", hint:"双箭头车点哪端，就往哪端开", pets:[[3,"小满",2]],
    board:[
-     "1< 3^ 1^ 1^ 0>",
-     "2< 2<! 2<! 4> 0>",
-     "2^ 2^ 0= 3^ 3>",
-     "3^ 1| 0^ 0v 0v",
-     "2< 4< . 1v 4>",
-     ". 1v 3v 3v ."
+     "4< 0^ 2^ 1^ 4>",
+     "2< 2<! 2<! 3> 3>",
+     "0< . 1= 4^ 1>",
+     "0< 2| . 1v 0>",
+     "1< 1< . 0v .",
+     ". 0v 2v 3v ."
    ]},
-  {name:"灯塔围城", hint:"两条黄道，先解开外圈", pets:[[2,"米粒",6],[4,"柚子",5]],
+  {name:"灯塔围城", hint:"先救一只可发车，双猫全救冲三星", pets:[[2,"米粒",6],[4,"柚子",5]],
    board:[
-     "0< 1^ 3^ 3^ 1^ 2>",
-     "3< 3<! 3<! 0^ 4> 2>",
-     "0^ 4^ 4^ 4< 5^ 5v",
-     "4< 0< 0^ . 0v 5>",
-     "5^ 3^ 0< 1v 2v 2v",
-     "2< 0v 0v 5> 4v 1>",
-     ". 1v 1v 5v 2v ."
+     "1< 1^ 0^ 0^ 0^ 3>",
+     "3< 3<! 3<! 2^ 1> 0>",
+     "4^ 0< . 4v . 4>",
+     "1< 0< 0^ . 1v 2>",
+     "2< . 1^ 2> 3> 2v",
+     "4< 4v 0v 1> 1v 1>",
+     ". 3v 4v . 0v 2v"
    ]},
   {name:"闪电假日", hint:"点左上角，试试一口气发走 12 辆", pets:[],
    board:[
@@ -850,45 +867,144 @@ const TRIPS = [
      "4< 4<! 4<! 1>! 1>! 1>",
      "0< 0<! 0<! 2>! 2>! 2>"
    ]},
-  {name:"钥匙码头", hint:"开走钥匙车，解锁路上的小车", pets:[[2,"薄荷",3]],
+  {name:"钥匙码头", hint:"发走金钥匙，解开红锁", pets:[[2,"薄荷",3]],
    board:[
-     "3< 3^ 4^ 2^ 4^ 2>",
-     "1< 1<! 1<! 2> 3> 0>",
-     "0^ 2^ 0^l 2^ 2v 4v",
-     "5< 5< 3^ 1^ 1v 4>",
-     "0< 4< 1<k 4v 3> 0>",
-     ". 0v . 3v 5v ."
+     "0< 0^ 2^ 0^ 2^ 2>",
+     "1< 1<! 1<! 4> 2> 1>",
+     "4^ . 3^l 2> 0> 3>",
+     "3< 4< 0^ . 2v 0>",
+     "3< 1< 4<k 3v 4> 1>",
+     ". 4v . 3v . ."
    ]},
-  {name:"海雾来信", hint:"问号车前方畅通时，才会显色", pets:[[3,"雾凇",1]],
+  {name:"海雾来信", hint:"问号车前方畅通时才会显色", pets:[[3,"雾凇",1]],
    board:[
-     "2< 1^ 0^ 1^ 5^ 5>",
-     "0< 4^? 1< 2^ 5^? 3>",
-     "1^ 0^ 2<k . 1^ 2^",
-     "0^ 4^? 0^ 3^l 1v 2v",
-     "0< 4^ 0< 4v 5= 5>",
-     "3< 0v 0v? 3>! 3>! 3>",
-     ". 5v 2v 4v 4v ."
+     "1< 2^ 4^ 4^ 0^ 1>",
+     "1< 2^? 2< 4^ 1^? 1>",
+     "0< 3^ 4<k . 2^ 1^",
+     "0< 2^? . 1<l 3v 1>",
+     "0< 0^ 2< 0v 0= 4>",
+     "4< 1v 0v? 3>! 3>! 3>",
+     ". 3v 0v . . ."
    ]},
-  {name:"双湾接力", hint:"留意问号车，别让两条黄道互相堵住", pets:[[2,"糖豆",4],[4,"布丁",0]],
+  {name:"双湾接力", hint:"绕开迷雾，试试从两头同时疏通", pets:[[2,"糖豆",4],[4,"布丁",0]],
    board:[
-     "0< 6^ 5^ 1^ 1^ 0>",
-     "4< 4<! 4<! 5^? 3> 4>",
-     "0^ 6^ 0^ 1< 3^ 1^",
-     "2< 0^? 5< 3| 3> 3>",
-     "5^ 2v? 5v 2< 3v? 0v",
-     "4< 1v . 5v 6v 1>",
-     ". 2v 2v 2v 4v ."
+     "5< 0^ 3^ 3^ 1^ 1>",
+     "4< 4<! 4<! 4^? 3> 5>",
+     "1^ 0< . 0^ 4> 5>",
+     "2< 0^? . 2| 5> 3>",
+     "5< 5v? . 4< 3v? 1>",
+     "2< 0v . 1v 0v 3>",
+     ". 2v 1v 2v 2v ."
    ]},
-  {name:"末班大巴", hint:"找到钥匙，接齐最后三位乘客", pets:[[2,"小雪",6],[4,"芋圆",4],[6,"可乐",2]],
+  {name:"末班大巴", hint:"救出一只即可发车，接齐三只冲三星", pets:[[2,"小雪",6],[4,"芋圆",4],[6,"可乐",2]],
    board:[
-     "3< 5^ 4^ 3^ 2^ 5>",
-     "1< 1<! 1<! 0^ 0^? 3>",
-     "6^ 0^ 1^ 4< 2^ 4^",
-     "5< 0< 2^k 5| 5> 0>",
-     "4^ 3^? 3^ 4^l 1v 0v",
-     "5< 0v 3= 6v 6v? 6>",
-     "2v 6v 1v 6v 0v 2v",
-     "2v . 4v . . 0v"
+     "5< 4^ 0^ 2^ 1^ 2>",
+     "1< 1<! 1<! 0<! 0<! 0<!",
+     "5^ . 5^ 0< 1^ 0>",
+     "4< 5< 3^k 2| 2> 4>",
+     "1< 3^? . 0<l 5v 3>",
+     "4< 1v 3= 4v 4v? 2>",
+     "2< 3v . 0> 3> 0v",
+     "5v . 1v . . 1v"
+   ]},
+  {name:"落日飞车", hint:"左上角领头，十五连发送你一枚救援哨", pets:[[4,"西柚",0]],
+   board:[
+     "0< 0<! 0<! 1<! 1<! 1<!",
+     "3>! 3>! 3>! 2>! 2>! 2^!",
+     "4^! 4<! 4<! . . .",
+     "3< 2^ 0^ 0v 4> 0>",
+     "2< 2^ . 3= 1> 1>",
+     ". 4v 3v . 4v 1>"
+   ]},
+  {name:"鲸尾车站", hint:"长巴占两格，入槽只算一辆", pets:[[2,"芝麻",2],[4,"蓝莓",1]],
+   board:[
+     "0< 1^ 3^ 4^ 3^ 2>",
+     "1< 3< 2< 2^ 4> 0>",
+     "4< 2<b # 1| . 0>",
+     "0< 1^ . 3^ 3> 4>",
+     "4< 0v . 0>b # 2>",
+     "1v 2v 1v 4v 3v ."
+   ]},
+  {name:"山涧灯影", hint:"找到钥匙，别急着挪走整排车", pets:[[3,"乌龙",6]],
+   board:[
+     "4< 3^ 1^ 4^ 3^ 0>",
+     "5< 0< 5^k 3>b # 4>",
+     "3< 0^ 1^ . 5^? 4>",
+     "5< 3^ 5=l . 1v 0>",
+     "1< 2< 4^ 3v 0> 0>",
+     "4< 2v 1v 2>! 2>! 2>",
+     ". 2v . 1v 5v ."
+   ]},
+  {name:"彩虹旅店", hint:"六连发后可点救援哨，移走一辆黄道车", pets:[[1,"露露",3],[4,"桃酥",5]],
+   board:[
+     "4< 1^ 3^ 2^ 2^ 0>",
+     "2< 0< 5^ . 0| 0>",
+     "3< 3<! 3<! 4<! 4<! 4<!",
+     "2< 1^? 3= 5>b # 0>",
+     "5< 0v 2< . 1v 4>",
+     "1< 1v 1v 4v 2v 3>"
+   ]},
+  {name:"星灯大桥", hint:"两辆长巴，三条路线，先从哪条开始？", pets:[[2,"豆花",6],[4,"茉莉",3],[6,"阿福",0]],
+   board:[
+     "3< 2^ 1^ 1^ 0^ 0>",
+     "1< 3^ 1^? 0^ 5> 1>",
+     "0< 0<b # . 3| 1>",
+     "4< 2^ 1^ 0<k 4> 3>",
+     "1< 2< . 3^l 0v 0>",
+     "5< 4^? 5= 5v 5v? 5>",
+     "2< 2v . 2>b # 4>",
+     "4v 1v . 0v 3v 4v"
+   ]},
+  {name:"追浪假期", hint:"从右下角引燃九连发", pets:[[1,"可颂",5]],
+   board:[
+     "0< 2^ 2^ 1^ 2^ 1>",
+     "0< 2| . 1< 1v 3>",
+     "1< 3< 3^ 0> 2> 1>",
+     "2< . . 4>! 4>! 4v!",
+     "3>! 3>! 3>! 0>! 0>! 0>"
+   ]},
+  {name:"雾中列车", hint:"借双向车绕过迷雾", pets:[[2,"牛奶",6],[4,"海苔",3]],
+   board:[
+     "4< 2^ 3^ 1^ 1^ 0>",
+     "0< 1^? 5= . 5^? 0>",
+     "3< 4^ . 1>b # 3>",
+     "5< 0^ 4= 2| 1> 2>",
+     "2< 5v? . 1< 2v 5>",
+     "4< 4v 3v 0> 3> 3>",
+     ". 2v 0v? 5v 4v ."
+   ]},
+  {name:"星砂隧道", hint:"橘色车队能为救援哨充能", pets:[[2,"饼干",0],[5,"星星",5]],
+   board:[
+     "0< 4^ 1^ 3^ 5^ 1>",
+     "0< 0<! 0<! 3<! 3<! 3<!",
+     "5< 2^ . 0<l 1| 4>",
+     "3< 1^? 0= 5v 2v? 4>",
+     "2< 3< 2<k 2>b # 5>",
+     "0< 1v . 4< 5v 4>",
+     "2< 4v 0v 5v . 1>",
+     ". 0v . . . ."
+   ]},
+  {name:"月光渡口", hint:"两把红锁共用一枚钥匙", pets:[[1,"荔枝",2],[3,"阿布",4],[5,"毛球",1]],
+   board:[
+     "3< 3<! 3<! 6^ 2^ 1>",
+     "3< 5^ . 3<l 4^ 0>",
+     "0< 5< 5^ 2= 6> 2>",
+     "0< 1^? . 5v? 0> 2>",
+     "6< 4< 1<k 2>b # 3>",
+     "6^ 5= . 0<l 1v 1>",
+     "0< 4v 2v 4v 1v 5>",
+     ". 6v 4v 4v 6v ."
+   ]},
+  {name:"繁星归港", hint:"接齐三位乘客，点亮最后一座灯塔", pets:[[2,"流星",5],[4,"月饼",6],[6,"晚安",4]],
+   board:[
+     "0< 4^ 1^ 3^ 2^ 6>",
+     "1< 1<! 1<! 2<! 2<! 2<!",
+     "0< 1<b # 6^ 0^? 6>",
+     "4< 3< 3^k 5| 6> 3>",
+     "5^ 2^? 5=l . 1v 0>",
+     "4< 4< 2^ . 0v? 5>",
+     "5< 4v . 6>b # 3>",
+     "5v 0v 4v . 3v 6v"
    ]}
 ];
 
@@ -896,22 +1012,61 @@ const TRIPS = [
 function routeBoard(level){
   const trip=TRIPS[level-1],cols=trip.board[0].split(' ').length,cars=[];
   for(const [y,row] of trip.board.entries())row.split(' ').forEach((t,x)=>{
-    if(t==='.')return;
+    if(t==='.'||t==='#')return;
     const [color,d,mark]=t;
-    cars.push({x,y,cells:[y*cols+x],len:1,color:Number(color),
+    const k=y*cols+x;
+    const cells=mark!=='b'?[k]:d==='>'?[k+1,k]:[k,k+1];
+    cars.push({x,y,cells,len:cells.length,color:Number(color),
       dir:d==='='?3:d==='|'?0:'^>v<'.indexOf(d),dual:d==='='||d==='|',
       bolt:mark==='!',key:mark==='k',lock:mark==='l',mist:mark==='?'});
   });
-  return {cfg:{cols,rows:trip.board.length,trip,cars:cars.length,boss:level===5||level===10},cars};
+  return {cfg:{cols,rows:trip.board.length,trip,cars:cars.length,boss:level%5===0},cars};
 }
 function nextStop(){
   const i=TRIPS.findIndex((_,j)=>!meta.rescue[j+1]?.stars);
-  return i<0?11:i+1;
+  return i<0?TRIPS.length+1:i+1;
 }
-function residents(){
-  return TRIPS.flatMap((t,j)=>meta.rescue[j+1]?.stars?t.pets:[]);
+// v0.6 中已通关的站点保留星级、首通和原有居民，新棋盘独立记录步数。
+function savedGuests(n){
+  const rec=meta.rescue[n];
+  if(!rec?.stars)return [];
+  return TRIPS[n-1].pets.filter(([,name])=>Array.isArray(rec.guests)?rec.guests.includes(name):n>2);
 }
+function residents(){return TRIPS.flatMap((_,j)=>savedGuests(j+1));}
 const crewTotal=TRIPS.reduce((n,t)=>n+t.pets.length,0);
+function aboard(){return S.lanes.filter(l=>l.safe).length;}
+function canDepart(){return aboard()>0&&!rescueComplete();}
+function depart(){
+  if(!canDepart()||S.over||S.rolling||!mask.hidden)return;
+  trial.touch();S.departure='choice';
+  checkEnd();
+}
+function canLift(c){
+  return c?.state==='grid'&&!locked(c)&&!c.mist&&S.lanes.some(l=>!l.safe&&l.row===c.fy);
+}
+function whistle(){
+  if(S.over||S.rolling||!S.trip)return;
+  if(S.whistled)return toast('本局已用过救援哨');
+  if(!S.ready)return toast('一次连发 6 辆，免费获得一枚救援哨');
+  if(S.buffer.length>=BUFFER_CAP)return toast('临时区已满，先点一辆车回槽');
+  if(!S.cars.some(canLift))return toast('先给黄道上的锁车或雾车解围');
+  S.aim=false;S.pickup=!S.pickup;
+  if(S.pickup)beep(1190,.13,'triangle');
+}
+function lift(c){
+  if(!S.pickup||!S.ready||S.over||S.buffer.length>=BUFFER_CAP)return;
+  if(!canLift(c))return toast('请点黄道上亮起的小车');
+  S.moves++;S.whistled=true;S.pickup=false;S.ready=false;S.train=0;S.comboUntil=0;
+  const p=homeOf(c);releaseCars(c);
+  c.cells.forEach(i=>S.grid[i]=null);
+  c.state='buffer';c.path=[];c.bump=null;S.buffer.push(c);
+  S.history=S.history.filter(h=>h!==c);
+  trial.mark('whistle_use',String(c.cells[0]));
+  burst(p.x,p.y,'#ffce38',18);beep(1318,.22,'triangle');
+  settleMove();
+}
+
+
 function locked(c){return c.lock&&!S.key;}
 function rayFor(c,dir){
   const probe=dir===c.dir?c:{dir,cells:c.cells};
@@ -987,7 +1142,12 @@ function settleMove(){
   if(S.train>1){
     S.longest=Math.max(S.longest,S.train);
     trial.mark('convoy',String(S.train));
-    S.comboUntil=performance.now()+1000;
+    if(S.train>=6&&S.lanes.length&&!S.over&&!S.whistled&&!S.ready&&!rescueComplete()){
+      S.ready=true;
+      trial.mark('whistle_ready');
+      beep(1397,.14,'triangle',.055,.08);
+    }
+    S.comboUntil=performance.now()+(S.train>=9?900:480);
     if(S.train>=3)burst(194,L.by+L.bh*.36,'#ffbd37',Math.min(45,S.train*5));
   }
   checkEnd();
@@ -1005,6 +1165,13 @@ function beginMove(c,auto){
     if(S.moves===1)trial.mark('first_move');
   }else{
     S.train++;S.comboUntil=performance.now()+720;
+    const from=homeOf(c);
+    S.trails.push({from,start:performance.now(),dir:c.dir,color:c.color});
+    if([6,9,12,15].includes(S.train)){
+      S.flashAt=performance.now();
+      for(const side of [1,-1])burst(195+side*125,L.by+L.bh*.45,'#ffdd53',12);
+      [659,830,989].forEach((note,i)=>beep(note,.11,'triangle',.045,i*.055));
+    }
     const p=homeOf(c);
     burst(p.x,p.y,PALETTE[c.color],10);
     beep(490*Math.pow(2,Math.min(14,S.train)/12),.12,'triangle',.075);
@@ -1014,31 +1181,47 @@ function recordTrip(){
   const n=S.level,stars=levelStars(),before=meta.rescue[n];
   const gain=Math.max(0,stars-(before?.stars||0));
   const bonus=before?0:(S.cfg.boss?60:20);
-  meta.rescue[n]={stars:Math.max(before?.stars||0,stars),
-    moves:Math.min(before?.moves??Infinity,S.moves),chain:Math.max(before?.chain||0,S.longest)};
-  S.receipt={gain,bonus,stars};meta.stars+=gain;meta.coins+=bonus;
-  save();
+  const guests=S.trip.pets.filter(([row])=>S.lanes.some(l=>l.row===row&&l.safe));
+  const all=[...new Set([...savedGuests(n),...guests].map(p=>p[1]))];
+  const partial=canDepart(),left=S.cars.filter(c=>c.state==='grid').length;
+  const best=before?.guests?before:{};
+  const swift=!!guests.length&&!partial&&left>=4;
+  // 以全救成绩计算最短步数，提早发车不覆盖全救纪录。
+  meta.rescue[n]={stars:Math.max(before?.stars||0,stars),guests:all,swift:swift||!!best.swift,
+    moves:partial?(best.moves??null):Math.min(best.moves??Infinity,S.moves),
+    chain:Math.max(best.chain||0,S.longest)};
+  S.receipt={gain,bonus,stars,guests,partial,left,swift};
+  meta.stars+=gain;meta.coins+=bonus;save();
   trial.mark('trip_moves',String(S.moves));
+  if(S.lanes.length){
+    trial.mark('rescue_left',String(left));
+    if(swift)trial.mark('swift_rescue',String(left));
+    trial.mark('rescue_result',S.departure||'all');
+  }
   if(!before)trial.mark('trip_first',String(n));
 }
 function showTripWin(){
-  const n=S.level, {gain,bonus,stars}=S.receipt;
-  const guests=S.lanes.map(l=>l.name).join('、');
-  const title=n===10?'末班车，满员出发！':guests?'平安到家！':n===6?'闪电车队，出发！':'车场清空！';
+  const n=S.level,{gain,bonus,stars,guests,partial,left,swift}=S.receipt;
+  const title=partial?'先送一程':n===TRIPS.length?'繁星归港！':n===10?'末班车满员！':guests.length?'平安到家！':'闪电车队，出发！';
+  const label=partial?(S.departure==='full'?'槽满自动发车，已上车的猫都安全了':'已安全发车，再来一次可以救齐') :
+    guests.length?(left?'还有 '+left+' 辆车留在车场，你已救齐本站乘客！':'本站乘客已全部到家！'):'四排车队全部出发！';
   openDialog(`<div class="eyebrow">救援队 · 第 ${n} 站 · ${S.trip.name}</div>
     <div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}">★</span>`).join('')}</div>
     <h2>${title}</h2>
-    ${guests?`<div class="crew">${crewFaces(S.trip.pets)}</div><p>${guests} 已入住小镇</p>`:''}
+    ${guests.length?`<div class="crew">${crewFaces(guests)}</div><p>${guests.map(p=>p[1]).join('、')} 已入住小镇</p>`:''}
     <div class="resResult"><b>手动 ${S.moves} 步</b><b>最长 ${S.longest} 辆连发</b></div>
-    <p class="mini">${bonus?'首次通关　'+COIN+' +'+bonus+'　':'已保留个人最佳成绩　'}${gain?'星星 +'+gain:'本站最高 '+meta.rescue[n].stars+' 星'}</p>
-    <button class="btn primary" id="tripNext">${n<10?'下一站 · '+TRIPS[n].name:'查看救援地图'}</button>
-    <button class="btn ghost" id="tripReplay">再玩一次</button>
+    ${swift?'<div class="swift">★ 获得快救章 · 场内还剩 '+left+' 辆</div>':'<p>'+label+'</p>'}
+    <p class="mini">${bonus?'首次通关　'+COIN+' +'+bonus+'　':''}${gain?'星星 +'+gain:'本站最高 '+meta.rescue[n].stars+' 星'}</p>
+    <button class="btn primary" id="tripNext">${n<TRIPS.length?'下一站 · '+TRIPS[n].name:'查看救援地图'}</button>
+    <button class="btn ghost" id="tripReplay">${partial?'再来一次 · 救齐本站':'再玩一次'}</button>
     <button class="btn ghost" id="tripHome">返回海港</button>`);
   portraits();
-  $('#tripNext').onclick=()=>n<10?newGame(n+1,'rescue'):showMap();
+  $('#tripNext').onclick=()=>n<TRIPS.length?newGame(n+1,'rescue'):showMap(1);
   $('#tripReplay').onclick=()=>newGame(n,'rescue');
   $('#tripHome').onclick=showHome;
 }
+
+
 function crewFaces(crew){
   return crew.map(([,name,color])=>`<canvas width="88" height="88" class="face" data-color="${color}" aria-label="${name}" title="${name}"></canvas>`).join('');
 }
@@ -1049,24 +1232,42 @@ function portraits(){
     finally{ctx=prev;}
   });
 }
-function showMap(){
+function showMap(page){
   trial.leave('map');home=true;race=null;installControls();
   const next=nextStop(),crew=residents();
-  const rows=TRIPS.map((t,i)=>{
-    const n=i+1,r=meta.rescue[n],available=n<=next;
-    const sub=r?('★'.repeat(r.stars)+' · '+r.moves+' 步'):available?'出发':('完成第 '+i+' 站解锁');
+  const part=page===0||page===1?page:Number(next>10);
+  const rows=TRIPS.slice(part*10,part*10+10).map((t,i)=>{
+    const n=i+1+part*10,r=meta.rescue[n],available=n<=next;
+    const missing=t.pets.length-savedGuests(n).length;
+    const sub=r?('★'.repeat(r.stars)+(r.swift?' · 快救':missing?' · 待救 '+missing:r.moves?' · '+r.moves+' 步':' · 已通关')):available?'出发':('第 '+(n-1)+' 站后解锁');
     return `<button class="stop ${next===n?'here':''}" id="stop${n}" ${available?'':'disabled'}>
       <span>${String(n).padStart(2,'0')}</span><div><b>${t.name}</b><small>${sub}</small></div></button>`;
   }).join('');
   openDialog(`<div class="eyebrow">海岛快线　·　救援地图</div><h2>${crew.length} / ${crewTotal} 只猫咪到家</h2>
-    <div class="crew compact">${crewFaces(crew)}</div>
-    <p class="mini">${next===11?'全线通车！重玩可以补星、挑战更少步数。':'点亮站点，救出黄道旁的小猫。'}</p>
+    <p class="mini">快救章 ${TRIPS.filter((_,i)=>meta.rescue[i+1]?.swift).length} / ${TRIPS.filter(t=>t.pets.length).length}　·　全救时场内至少保留 4 辆车</p>
+    <div class="mapTabs"><button id="day" aria-pressed="${!part}">晴空湾 · 01–10</button>
+    <button id="dusk" aria-pressed="${!!part}">星光港 · 11–20</button></div>
     <div class="stops">${rows}</div>
+    <p class="mini">${next>TRIPS.length?'全线通车！重玩可补星、接回落单的小猫。':'多猫站救到一只可提前发车，救齐有机会拿三星。'}</p>
     <button class="btn ghost" id="mapHome">返回海港</button>`);
-  portraits();
-  TRIPS.forEach((_,i)=>{if(i<next)$('#stop'+(i+1)).onclick=()=>newGame(i+1,'rescue');});
+  $('#day').onclick=()=>showMap(0);$('#dusk').onclick=()=>showMap(1);
+  TRIPS.forEach((_,i)=>{if(i<next&&$('#stop'+(i+1)))$('#stop'+(i+1)).onclick=()=>newGame(i+1,'rescue');});
   $('#mapHome').onclick=showHome;
 }
+function showMore(){
+  openDialog(`<div class="eyebrow">海岛快线 · 更多</div><h2>港口服务站</h2>
+    <button class="btn primary" id="hWard">车辆装扮</button>
+    <button class="btn ghost" id="hDex">猫咪图鉴</button>
+    <button class="btn ghost" id="hRank">每日排行 · 示例</button>
+    <button class="btn ghost" id="hTrial">内测记录 · CSV 导出</button>
+    <button class="btn ghost" id="moreHome">返回海港</button>`);
+  $('#hWard').onclick=()=>showWardrobe(showMore);
+  $('#hDex').onclick=()=>showDex(showMore);
+  $('#hRank').onclick=()=>showRanking(showMore);
+  $('#hTrial').onclick=showTrial;
+  $('#moreHome').onclick=showHome;
+}
+
 
 // 海上救援的车身、关卡机关及乘客。与旧模式共用猫咪、车体和调色板。
 function lifebuoy(x,y,k,a=0){
@@ -1148,13 +1349,14 @@ function rescueActors(now){
     const bounce=t?Math.abs(Math.sin(t*Math.PI*5))*11:Math.sin(now/335)*1.8;
     oval(x,y+10,13,3,'#132a5540');
     if(t)for(let i=0;i<3;i++)star(x-18-i*14,y+4+Math.sin(now/93+i)*5,4,milk,'#ff9c4b',1,4);
-    cat(x,y-2-bounce,t?.59:.43,l.color,t?'happy':now%3000<120?'blink':'',-.08+Math.sin(now/430)*.09);
+    const close=S.cars.filter(c=>c.state==='grid'&&c.fy===l.row).length<=1;
+    cat(x,y-2-bounce,t?.59:.43,l.color,t?'happy':now%3000<120?'blink':close?'wink':'worried',-.08+Math.sin(now/430)*.09);
     if(!l.safe){
       const yy=y-28+Math.sin(now/230)*2;
       dot(x,yy,8,'#ff6550',navy,1.5);label('!',x,yy-1,12,milk,900);
     }
   }
-  if(S.level===10&&S.receipt&&now-S.endedAt>1040){
+  if(S.level%10===0&&S.receipt&&!S.receipt.partial&&now-S.endedAt>1040){
     const t=Math.min(1,(now-S.endedAt-1040)/1800),y=by+L.bh*.5;
     const x=195+380*(Math.max(0,1-t*3)**2-Math.max(0,t*3-2)**2);
     if(!S.departed){
@@ -1165,46 +1367,124 @@ function rescueActors(now){
     box(0,0,W,H,0,'#092f4966');
     coach(x,y+24,Math.min(1.12,L.bh/220),now);
     box(82,y-130,226,43,21,navy,milk,2.5);
-    label('末班车 · 全员到齐',195,y-110,20,'#ffdc68',900);
+    label(S.level===20?'星光港 · 全员到齐':'末班车 · 全员到齐',195,y-110,20,'#ffdc68',900);
     return;
   }
-  if(S.comboUntil>now&&S.train>1&&!S.receipt){
-    const y=L.by+L.bh*.48;
-    group(195,y,Math.min(1,(S.comboUntil-now)/160),-.075,()=>{
-      box(-82,-22,164,47,23,navy,'#fff8df',2.5);
-      label(S.train>=6?'闪电风暴':'连锁发车',-23,-1,18,milk,900);
-      label('×'+S.train,48,-2,23,'#ffe55e',900);
-      for(const s of [-1,1])star(s*84,s*13,11,'#ffdd4d',navy,2,4);
-    });
-  }
+  convoyBanner(now);
+}
+function whistleIcon(x,y,k,active){
+  group(x,y,k,-.36,()=>{
+    const color=active?'#ffbc36':'#96b3c5';
+    box(-5,-8,23,10,3,color,navy,2);
+    dot(-5,0,10,color,navy,2);dot(-5,0,4,'#fff7dc',navy,2);
+    box(3,-8,5,4,1,navy);
+    if(active){
+      line([[20,-11],[24,-15]],navy,2);line([[22,-5],[27,-5]],navy,2);
+    }
+  });
+}
+function drawWhistle(t,k){
+  const active=S.ready, text=S.whistled?'已使用':S.pickup?'取消':active?'救援哨':'6 连发';
+  box(235,t-17*k,95,34*k,16,active?'#ffe071':'#edf8f4',navy,2);
+  whistleIcon(254,t,.77*k,active);
+  label(text,297,t-1,14,navy,900);
 }
 function tripHeader(y,k){
-  const o=S.lanes.length,done=S.lanes.filter(l=>l.safe).length;
+  const o=S.lanes.length,done=aboard();
   const p=o?stillBlocking():remaining(),total=o?S.goal:S.total;
   const crew=S.lanes.find(l=>!l.safe);
-  if(o)cat(42,y,.43*k,(crew||S.lanes[0]).color,'happy');
+  if(o)cat(42,y,.43*k,(crew||S.lanes[0]).color,done?'happy':'');
   else lifebuoy(42,y,.93*k,.25);
-  label(o?'营救 '+done+' / '+o+' 只':S.level===6?'闪电奖励站':'三消清场',114,y-1,15,navy,900);
-  label(p?(o?'黄道剩 '+p+' 辆':'剩 '+p+' 辆'):'任务完成',230,y-8*k,12,navy);
-  box(179,y+5*k,102,7*k,5,'#c7ddde');
-  if(p<total)box(179,y+5*k,102*(1-p/total),7*k,5,'#1fb697');
-  box(293,y-14*k,69,28*k,12,'#ffe594');
-  label(S.moves+' 步',327,y-1,13,navy,900);
+  label(o===1?(S.lanes[0].safe?'已上车':'救出'+crew.name):o?'营救 '+done+' / '+o+' 只':'闪电奖励站',114,y-1,15,navy,900);
+  label(S.over&&S.receipt?'任务完成':p?(o?'黄道剩 '+p+' 辆':'剩 '+p+' 辆'):'任务完成',227,y-8*k,12,navy);
+  box(176,y+5*k,102,7*k,5,'#c7ddde');
+  if(p<total)box(176,y+5*k,102*(1-p/total),7*k,5,'#1fb697');
+  if(o&&S.level>1){
+    const left=S.cars.filter(c=>c.state==='grid').length,ok=left>=4,cy=124*k;
+    const tint=ok?navy:'#6b4a56';
+    box(80,cy-12*k,230,24*k,12,ok?'#fff6cf':'#ffffffaa');
+    star(95,cy,9*k,ok?'#ffc735':'#bbc5d3',tint,1.2);
+    label(ok?'快救章 · 救齐并留下 4 辆以上':'本次先把小猫送到车上',182,cy-1,12,tint,800,'center',null,0,153);
+    label('场内 '+left,282,cy-1,11,tint,900);
+  }
+  const go=canDepart()&&!S.over;
+  box(286,y-16*k,79,33*k,13,go?'#ff7447':'#ffe594',go?navy:null,1.5);
+  label(go?'先发车 ›':S.moves+' 步',325,y-1,go?14:13,go?milk:navy,900);
 }
 function tripHint(){
+  if(S.pickup)return '选一辆亮起的黄道车，直接吊到临时区';
   if(S.aim)return '点槽位里的车，抓走同色三辆';
   if(S.over)return '';
+  if(S.rolling)return S.train>=6&&S.lanes.length?'六连发！救援哨充能完成':'闪电车正在跟随出发';
+  if(canDepart())return S.slots.length>=5?'槽满会自动发车，先凑同色再救下一只':'可点右上角先发车，或救齐乘客冲三星';
+  if(S.level===1)return S.grid[0]?'点左上角橘车，试试三连发':'只移开黄道上的车，泡芙就能上车';
   if(S.slots.length===S.cap-1&&S.cars.some(c=>c.bolt&&c.state==='grid'&&!blockerOf(c).car))return '仅剩一格，闪电车暂停，先凑三消';
   if(S.slots.length>=S.cap-2)return '还剩 '+(S.cap-S.slots.length)+' 格，先凑三辆同色';
-  if(S.trip&&S.train>1&&S.rolling)return '闪电车正在跟随出发';
-  if(S.moves<2&&(!S.matches||S.level>2&&S.level!==6))return S.trip.hint;
+  if(S.ready&&S.cars.some(canLift))return '点上方救援哨，免费吊走一辆黄道车';
+  if(S.moves<2&&!S.matches)return S.trip.hint;
   if(S.charge===2&&S.slots.length>=4)return '彩虹爪就绪！点爪印，再点槽里的车';
-  if(S.level===1)return '看车头箭头，凑三辆同色车';
   if(S.level===6)return '点一辆领头车，闪电车会自动跟上';
   if(S.cars.some(locked))return '先发出钥匙车，解开红色车锁';
-  if(S.lanes.length)return '移开黄道上的车，猫咪就能上车';
-  return '凑齐三辆同色就发车，长按可看路线';
+  return '移开黄道上的车即可过关，长按看路线';
 }
+// 连发轨迹只画在车场下层，不改变命中坐标。减少动态效果时只显示计数。
+const lowMotion=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function streaks(now){
+  S.trails=S.trails.filter(t=>now-t.start<440);
+  if(lowMotion)return;
+  for(const t of S.trails){
+    const f=Math.min(1,(now-t.start)/440),d=DIRS[t.dir];
+    const z=(f*1.6+.12)*L.cell;
+    ctx.save();ctx.globalAlpha=.78*(1-f);
+    for(let i=-1;i<=1;i++){
+      const x=t.from.x+i*d.dy*6,y=t.from.y+i*d.dx*6;
+      line([[x,y],[x+z*d.dx,y+z*d.dy]],S.train>=9?['#ff896e','#ffdf44','#6af9ed'][i+1]:i?milk:'#ffc343',i?3:5);
+    }
+    star(t.from.x+z*d.dx,t.from.y+z*d.dy,8,milk,'#ffbc42',1,4);
+    ctx.restore();
+  }
+  if(S.flashAt&&now-S.flashAt<420){
+    const z=(now-S.flashAt)/420;
+    ctx.save();ctx.globalAlpha=(1-z)*.84;
+    box(L.bx-10-z*8,L.by-11-z*8,L.bw+20+z*16,L.bh+23+z*16,18,null,S.train>=12?'#ff7a72':'#ffdf53',6);
+    ctx.restore();
+  }
+}
+function convoyBanner(now){
+  if(S.comboUntil<=now||S.train<2||S.receipt)return;
+  const t=S.train,rank=t>=15?4:t>=12?3:t>=9?2:t>=6?1:0;
+  // 接手后迅速让出棋盘，避免遮住下一辆车。
+  const scale=lowMotion?1:Math.min(1,(S.comboUntil-now)/160);
+  const y=S.rolling||t>=9?L.by+L.bh*.48:L.by+L.bh*.27;
+  group(195,y,scale,-.055,()=>{
+    if(rank>=2&&!lowMotion){
+      for(let j=0;j<5;j++)line([[-129+j*7,13-j*6],[-92,13-j*6],[102,13-j*6],[129-j*7,13-j*6]],['#f17bac','#ff9260','#ffe65c','#6ed9b1','#7fa5ff'][j],7);
+    }
+    box(-91,-24,182,50,23,[navy,'#b34b26','#84368c','#234cab','#b82d57'][rank],milk,2.5);
+    label(['连锁发车','黄金车队','彩虹快线','闪电风暴','超级车队'][rank],-26,-1,19,milk,900);
+    label('×'+t,51,-2,25,'#ffe55e',900);
+    for(const s of [-1,1])star(s*91,s*13,11,'#ffdd4d',navy,2,4);
+  });
+}
+function duskBackdrop(now){
+  const y=L.by+L.bh*.59;
+  box(0,0,W,H,0,gradient(0,H,'#83b8ff','#afbaf7','#ffc1aa','#ffdd9d','#ffeac4'));
+  const R=mulberry32(882);
+  for(let i=0;i<30;i++){
+    const x=R()*W,a=R()*y;
+    star(x,a,1.6+R()*2+Math.sin(now/590+i)*.9,'#fff9dc',null,0,4);
+  }
+  dot(346,y-42,39,'#ffefbd87');dot(346,y-42,29,'#fff6cb');
+  cloud(4,y-55,.78,'#ffeadb');cloud(357,y-21,.88,'#ffeadd');
+  path([[0,y-24],[53,y-58,89,y-2],[281,y-15],[349,y-38,390,y-12],[390,y+5],[0,y+5]],'#a88ab4');
+  box(0,y,W,H-y,0,gradient(y,H,'#7e99c6','#739ddd','#a3d5ee','#ffdbb6'));
+  for(let i=0;i<36;i++){
+    const x=R()*W,t=y+4+R()*(L.trayY-y);const drift=Math.sin(i+now/930)*5;
+    line([[x+drift,t],[x+drift+6+R()*22,t]],i%3?'#d7ecff77':'#ffe7b699',2);
+  }
+  lighthouse(19,y+6,.7);
+}
+
 
 // ---------- 状态 ----------
 let S = null;
@@ -1222,6 +1502,7 @@ function prepareBoard(level, mode){
        combo:0, lastClear:0, lastBeat:0, tutorial: mode==="level" && level===1, extraUsed:false,
        charge:0,aim:false,matches:0,orders:0,grabs:0,rays:[],firstClearDone:false, freeUndo:0, matchaAvail:false};
   S.trip=cfg.trip;
+  S.pickup=false;S.ready=false;S.whistled=false;S.trails=[];S.departure='';
   S.lanes=(cfg.trip?.pets||[]).map(([row,name,color])=>({row,name,color,safe:false}));
   S.key=false;S.moves=0;S.train=0;S.longest=1;S.rolling=false;S.comboUntil=0;
   S.cars = cars.map((c,i) => {
@@ -1230,6 +1511,7 @@ function prepareBoard(level, mode){
     car.cells.forEach(k => grid[k] = car);
     return car;
   });
+  S.hasConvoy=!!S.lanes.length&&S.cars.filter(c=>c.bolt).length>=5;
   S.total = S.cars.length;
   S.goal=stillBlocking();
   updateLanes();
@@ -1253,7 +1535,7 @@ function newGame(level, mode='level'){
   clearTimeout(toastTimer);$('#toast').classList.remove('show');
   prepareBoard(level,mode);
   trial.start(mode,level,mode==='daily'?today():'');
-  trial.mark('edition','rescue-0.6');
+  trial.mark('edition','rescue-0.7');
   if(mode==='level'){
     if(!meta.gift){
       meta.gift=true;
@@ -1263,7 +1545,7 @@ function newGame(level, mode='level'){
     applyStartSkills();
     if(S.cfg.boss)toast('灯塔站 · 本站通关奖励翻倍');
   }
-  if(mode!=='rush')maybeLongGuide();
+  if(mode!=='rush'&&!S.trip)maybeLongGuide();
   installControls();
 }
 function resize(){
@@ -1354,6 +1636,7 @@ function cat(x,y,k,type=0,emotion='',angle=0){
       if(emotion==='happy'||(emotion==='wink'&&side>0))line([[a-4,2],[a,-5,a+4,2]],ink,3.2);
       else if(emotion==='blink')line([[a-4,1],[a+4,1]],ink,3);
       else{oval(a,0,4.3,5.6,ink);dot(a-1.1,-2,1.65,'white');}
+      if(emotion==='worried')line([[a-side*5,-11],[a+side*3,-8]],ink,2.7);
       oval(22*side,7,5,2.8,'#ff9e91');
       line([[side*27,5],[side*38,2]],ink,1.8);
       line([[side*27,9],[side*37,12]],ink,1.8);
@@ -1600,38 +1883,45 @@ function drawHome(now){
   chip(31,start,328,startH,26,gradient(start,start+startH,'#ff9854','#ff6749'),'#d54b32',6);
   group(82,start+startH/2,.95,0,()=>path([[-8,-12],[10,0],[-8,12],[]],milk,milk,4));
   const stop=nextStop();
-  label(stop===1?'开始救援':stop===11?'救援地图':'继续救援',168,start+startH/2-1,26,milk,900,'center','#ce482f',2.7);
+  label(stop===1?'开始救援':stop>TRIPS.length?'救援地图':'继续救援',168,start+startH/2-1,26,milk,900,'center','#ce482f',2.7);
   box(240,start+startH/2-15,86,31,16,'#c84028a0');
-  label(stop===11?'全员到家':'第 '+stop+' 站',283,start+startH/2-1,15,'#fff9d0',800,'center',null,0,74);
+  label(stop>TRIPS.length?'全线通车':'第 '+stop+' 站',283,start+startH/2-1,15,'#fff9d0',800,'center',null,0,74);
   const sy=second+32*k;
-  for(const [x,icon,title,sub,bg,edge] of [[31,'rush','限时冲刺',bestScore?'纪录 '+bestScore+' 分':'60 秒挑战','#38caba','#138987'],[202,'daily','每日挑战',meta.daily.cleared?'今日已通关':'第 '+meta.daily.stage+' / 2 关','#649ef1','#4268b9']]){
+  for(const [x,icon,title,sub,bg,edge] of [[31,'town','猫咪小镇',residents().length+' / '+crewTotal+' 只入住','#38caba','#138987'],[202,'daily','每日挑战',meta.daily.cleared?'今日已通关':'第 '+meta.daily.stage+' / 2 关','#649ef1','#4268b9']]){
     chip(x,second,157,64*k,19,bg,edge);
     badgeArt(icon,x+30,sy,.99);
     label(title,x+99,sy-10*k,17,'#fffef7',900,'center',edge,1.8);
     label(sub,x+99,sy+12*k,12,'#153451',800,'center',null,0,99);
   }
   line([[29,nav-27*k],[361,nav-27*k]],'#ebc991',1.4);
-  for(const [i,name] of ['经典','小镇','装扮','图鉴','排行'].entries()){
-    const x=53+i*71;
-    if(i===0)group(x,nav+7*k,k,0,()=>{
+  for(const [i,name] of ['经典闯关','限时冲刺','更多'].entries()){
+    const x=79+i*116;
+    if(!i)group(x,nav+8*k,k,0,()=>{
       box(-17,-12,34,24,8,'#ffa349',navy,2.3);
       for(const side of [-1,1])box(side*10-3,10,7,6,2,navy);
       box(-13,-9,26,13,5,'#bdf8fe',navy,1.7);
       for(const side of [-1,1])dot(side*10,8,2.6,milk,navy,1);
       line([[-4,-2],[0,-5],[4,-2]],navy,2.1);
-    });else badgeArt(['town','shirt','book','rank'][i-1],x,nav+7*k,k);
-    label(name,x,nav+39*k,14,navy);
-    if(i===1 && townNext() && meta.stars>=townNext().cost)dot(x+19,nav-7*k,5.6,'#ff5d47',milk,1.9);
+    });
+    else if(i===1)badgeArt('rush',x,nav+8*k,k);
+    else group(x,nav+8*k,k,0,()=>{
+      for(let j=0;j<4;j++)box(-17+j%2*19,-17+Math.floor(j/2)*19,15,15,5,['#8cccc7','#ffb04e','#fc957d','#a4b2fb'][j],navy,2.2);
+    });
+    label(name,x,nav+42*k,14,navy);
   }
-  label('内测记录   ·   CSV 导出',195,H-24*k,12,'#6b787e',600);
+  if(townNext()&&meta.stars>=townNext().cost)dot(172,second+6*k,6,'#ff5d47',milk,2);
+  const total=TRIPS.length,won=TRIPS.filter((_,i)=>meta.rescue[i+1]?.stars).length;
+  const y=H-24*k;
+  label(won===total?'全线通车':stop>10?'星光港':'晴空湾',61,y-1,12,'#385365');
+  for(let i=0;i<total;i++)dot(105+9*i,y,i===stop-1?4.4:2.8,meta.rescue[i+1]?.stars?'#179883':i===stop-1?'#ff8144':'#decba9');
+  label(won+' / '+total+' 站',326,y-1,12,'#385365');
 }
-
 
 // 棋盘与工具栏共用逻辑尺寸。根据屏幕高度留出路线提示和临时区。
 function layout(){
   const {cols,rows}=S.cfg, k=Math.min(1,H/765);
   const trayY=H-166*k, trayH=62*k, slotSize=Math.min(43,48*k), bufH=42*k;
-  const bufY=trayY-53*k, start=111*k+16,end=bufY-18;
+  const bufY=trayY-53*k, start=(S.lanes.length&&S.level>1?137:111)*k+16,end=bufY-18;
   const cell=Math.min((S.lanes.length?296:346)/cols,(end-start)/rows,85);
   const bw=cols*cell,bh=rows*cell,bx=(W-bw)/2,by=start+(end-start-bh)/2;
   L={cell,bx,by,bw,bh,slotSize,trayY,trayH,bufY,bufH,k,foot:H-53*k};
@@ -1648,7 +1938,7 @@ function drawCar(c,now){
   const i=c.color,col=c.mist?'#91a9b6':PALETTE[i],rim=c.mist?'#49657a':paletteLine(i);
   const l=c.dl,w=c.dw,s=Math.min(w,l),grid=c.state==='grid',free=grid&&!blockerOf(c).car;
   const lit=grid&&S.order===i&&S.mode!=='daily';
-  const use=S.aim&&(S.trip?c.state==='slot':grid);
+  const use=(S.aim&&(S.trip?c.state==='slot':grid))||(S.pickup&&canLift(c));
   if(s<1||c.scale<=0)return;
   group(x,y,c.scale,c.ang,()=>{
     if(lit||use){
@@ -1690,7 +1980,7 @@ function drawCar(c,now){
     if(l>w*1.5){
       box(-w*.39,cy+s*.27,w*.78,l-s*1.22,s*.13,rim);
       box(-w*.33,cy+s*.32,w*.66,l-s*1.33,s*.095,'#ffffff75');
-      group(0,s*.12,s/64,-c.ang,()=>{coin(0,0,.98);label('3',0,-1,13,navy,900);});
+      if(S.trip)paw(0,s*.12,s/63,milk,-c.ang);else group(0,s*.12,s/64,-c.ang,()=>{coin(0,0,.98);label('3',0,-1,13,navy,900);});
     }
     if(!c.mist&&skinOn(i)){group(-w*.34,b+s*.06,1,-c.ang,()=>label(CAT_INFO[i].skin,0,0,s*.36,ink));}
     if(c.bang&&now>c.bang&&now-c.bang<380)box(-w/2,b,w,l,s*.24,'#ff555e72','#d13744',2);
@@ -1713,6 +2003,7 @@ function drawBoard(){
   for(let i=0;i<2;i++)for(let j=0;j<2;j++)dot(i?bx+bw:bx,j?by+bh:by,2.1,'#fff6d9',navy,1);
 }
 function drawBackdrop(now){
+  if(S.trip&&S.level>10)return duskBackdrop(now);
   const {k}=L, th=appliedTheme;
   box(0,0,W,H,0,gradient(0,H,'#7ce0fa','#bcf0df',th===THEMES[6]?'#a3aeda':th.bg2,'#fff2cc'));
   cloud(21,99*k,.69,'#f7ffeed0');cloud(370,82*k,.86,'#f7ffeed0');
@@ -1743,8 +2034,9 @@ function drawHeader(now){
     }
     label('×'+Math.max(1,race.combo),297,t-1,19,'#923e28',900,'center','#fff7cc',3);
   }else{
-    label(daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+(S.trip?.name||station(S.level)),162,t-1,18,navy,900,'center',null,0,187);
-    coin(274,t,.93);label(meta.coins,310,t-1,15,navy,800,'center',null,0,44);
+    label(daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+(S.trip?.name||station(S.level)),S.lanes.length?145:162,t-1,18,navy,900,'center',null,0,S.lanes.length?166:187);
+    if(S.hasConvoy)drawWhistle(t,k);
+    else{coin(274,t,.93);label(meta.coins,310,t-1,15,navy,800,'center',null,0,44);}
   }
   box(16,y-23*k+3,358,45*k,16,'#64a9b2',navy,2);
   box(16,y-23*k,358,45*k,16,'#fffdf2',navy,2.2);
@@ -1823,9 +2115,13 @@ function drawTools(now){
   });
 }
 function drawHand(now){
-  const lesson=S.trip&&(S.level===1||S.level===6)&&!S.moves;
-  if(!(lesson||S.tutorial)||S.over||S.matches||S.aim)return;
-  const c=lesson?S.grid[0]:freeCars().find(c=>c.color===S.order);if(!c)return;
+  if(S.over||S.rolling||S.aim||S.pickup)return;
+  let c;
+  if(S.trip){
+    if(S.level===1)c=S.grid[0]||freeCars().find(canLift);
+    else if(!S.moves)c=S.grid[({2:0,3:6,6:0,11:0,16:29})[S.level]];
+  }else if(S.tutorial&&!S.matches)c=freeCars().find(c=>c.color===S.order);
+  if(!c)return;
   const p=homeOf(c);
   group(p.x+15,p.y+22+Math.sin(now/185)*3,.75,-.3,()=>{
     path([[-5,0],[-5,-14],[-5,-23,4,-23,4,-14],[4,-3],[18,-3,20,5],[18,17],[14,21],[0,21],[-11,9],[-17,1,-12,-2,-5,4],[]],milk,navy,2.7);
@@ -1895,6 +2191,7 @@ function finishTrio(trio,order,grab=false){
 }
 function togglePaw(){
   if(S.over||S.mode==='daily')return;
+  S.pickup=false;
   trial.touch();press=null;
   if(S.trip&&S.grabs)return toast('本站彩虹爪已经用过了');
   if(S.charge<2){toast(S.trip?'三消两次充满，槽内有 4 辆时可用':'普通三消充 1 格，按单三消充 2 格');return;}
@@ -1988,12 +2285,11 @@ function rushIntro(){
 }
 function rules(back){
   if(home||S.trip){
-    openDialog(`<div class="eyebrow">猫咪救援队</div><h2>帮小猫赶上巴士</h2>
-      <div class="guide"><b>01　看箭头，凑三辆</b><br>点前方畅通的车，长按看路线。三辆同色自动消除，七格塞满就会堵车。<br><br>
-      <b>02　跟上闪电车队</b><br>标有闪电的车一旦通路就会自动出发。剩最后一格时，只有能三消的车会自动跟上。<br><br>
-      <b>03　给小猫让路</b><br>看到黄色车道时，把车道上的车开走就能救猫。全部小猫到站即可过关。双箭头车点哪端往哪开，钥匙车开启红锁，问号车出路畅通时显色。<br><br>
-      <b>04　最后一招</b><br>三消两次且槽内有至少四辆车时，点彩虹爪再点槽内的车。每站一次，锁车和雾车不能抓。下方四个道具每种免费一次，用道具最多两星，复活后一星。<br><br>
-      首页「经典」可继续原有闯关，使用金框订单和原存档。</div>
+    openDialog(`<div class="eyebrow">猫咪救援队 · v0.7</div><h2>帮小猫赶上巴士</h2>
+      <div class="guide"><b>01　给小猫让路</b><br>黄道空了，小猫就能上车。多猫站救到一只即可点「先发车」，槽满也会自动护送。救齐才能冲三星。全救时场内还剩至少四辆车即得快救章。第六站是清场奖励站。<br><br>
+      <b>02　看箭头出车</b><br>长按看路线，三辆同色消除。最后一格凑齐三辆也安全。双箭头可选车头，长巴占两格，入槽只算一辆。钥匙车开锁，问号车出口通畅时显色。<br><br>
+      <b>03　六连发赢救援哨</b><br>闪电车会跟车，最后一格只在能三消时跟随。一次连发六辆后，点上方救援哨再点黄道车，可隔空移至临时区。<br><br>
+      <b>04　彩虹爪</b><br>三消两次且槽内有至少四辆车时，点彩虹爪再点槽内的车。哨和爪每局各限一次，不降星，锁车和雾车不可选。下方四种道具各免费一次，使用后最多两星，复活后一星。</div>
       <button class="btn primary" id="gotIt">知道了</button>`);
     $('#gotIt').onclick=back;return;
   }
@@ -2103,10 +2399,12 @@ function busDims(){
 function remaining(){ return BoardRules.remaining(S); }
 function checkEnd(){
   if(S.over) return;
-  const result = rescueComplete()?'won':BoardRules.result(S);
+  // 多猫站已接到的乘客保底。手动发车和槽满自动发车分开统计。
+  if(canDepart()&&S.slots.length>=S.cap)S.departure='full';
+  const result = rescueComplete()||S.departure?'won':BoardRules.result(S);
   if(result==='playing') return;
   const board=S, win=result==='won';
-  board.over=true;board.aim=false;
+  board.over=true;board.aim=false;board.pickup=false;
   if(board.mode==='rush'){advanceRush(win);return;}
   if(win&&S.trip){board.endedAt=performance.now();recordTrip();}
   if(win) trial.win(board.mode==='level'||S.trip ? levelStars() : null);
@@ -2115,7 +2413,7 @@ function checkEnd(){
   setTimeout(()=>{
     if(S!==board || home || !board.over || !mask.hidden) return;
     if(win) showWin(); else showLose();
-  },win ? (board.trip&&board.level===10?2950:1400) : 500);
+  },win ? (board.trip&&board.level%10===0&&!board.receipt.partial?2950:1400) : 500);
 }
 
 // ---------- 道具 ----------
@@ -2145,7 +2443,7 @@ function popToBuffer(n){
 }
 function applyProp(key){
   S.assisted=true;PROPS[key].run();trial.mark('prop',key);
-  if(S.trip){S.train=0;S.comboUntil=0;S.aim=false;settleMove();}
+  if(S.trip){S.train=0;S.comboUntil=0;S.aim=false;S.pickup=false;settleMove();}
 }
 function useProp(key){
   if(!S || S.over || !mask.hidden) return;
@@ -2439,7 +2737,7 @@ function showTrial(){
         <div class="t-meter">${[t.won,t.lost,t.left].map(n=>`<i style="width:${100*n/(t.starts||1)}%"></i>`).join('')}</div>
         <div class="t-kpis">${group(t.starts,'开局')}${group(t.won,'通关')}${group(t.lost,'终败')}${group(t.left,'中断')}${group(t.revives,'复活')}</div>
       </div>
-      <div class="t-note">猫咪上车 ${x.rescued} 次 · 连锁 ${x.chains} 次 · 最长 ${x.bestChain} 辆<br>完成 ${x.orders} 单 · 彩虹爪 ${x.grabs} 次<br>冲刺 ${x.rush.starts} 局 · 最高 ${x.rush.best} 分，单独计分。</div>
+      <div class="t-note">v0.7 有猫通关 ${x.trips} 局 · 全救 ${x.allSaved} · 快救 ${x.swift}<br>主动发车 ${x.early} · 槽满保底 ${x.autoDepart} · 救援哨 ${x.whistles}<br>猫咪上车 ${x.rescued} 次 · 连锁 ${x.chains} 次 · 最长 ${x.bestChain} 辆<br>完成 ${x.orders} 单 · 彩虹爪 ${x.grabs} 次<br>冲刺 ${x.rush.starts} 局 · 最高 ${x.rush.best} 分，单独计分。</div>
       <div class="t-line"><h3>关卡表现</h3><small>通关局数 ÷ 开局数</small></div>
       ${levelRows ? `<table><thead><tr><th>关卡</th><th>开局</th><th>通关</th><th>终败</th><th>槽满</th><th>通过率</th></tr></thead><tbody>${levelRows}</tbody></table>`
         : '<div class="t-empty">开始闯关或挑战后，这里会显示每关成绩。</div>'}
@@ -2491,7 +2789,7 @@ function applyTheme(){ appliedTheme=currentTheme(); }
 
 // ---------- 连胜与星级 ----------
 function streakMult(n){ return n >= 6 ? 2 : n >= 4 ? 1.5 : n >= 2 ? 1.2 : 1; }
-function levelStars(){ return BoardRules.stars(S); }
+function levelStars(){return Math.min(canDepart()?2:3,BoardRules.stars(S));}
 function showLevelWin(){
   const stars = levelStars();
   meta.winStreak++;
@@ -2815,18 +3113,24 @@ function installControls(){
   if(home){
     const {k,start,second,top,nav}=homeLayout();
     area('hRescue','猫咪救援队，进入救援',27,start-3,336,70*k+7,()=>{
-      const n=nextStop();if(n>10)showMap();else newGame(n,'rescue');
+      const n=nextStop();if(n>TRIPS.length)showMap();else newGame(n,'rescue');
     });
     area('hMap','救援地图，选择站点',192,top-21,90,42,showMap);
-    area('hRush','60 秒冲刺',29,second-3,161,69*k+6,rushIntro);
+    area('hTown','猫咪小镇',29,second-3,161,69*k+6,()=>showTown(showHome));
     area('hDaily','每日挑战',200,second-3,161,69*k+6,startDaily);
     area('hHelp','玩法说明',284,top-22,45,45,()=>rules(showHome));
     area('hAudio','声音开关',334,top-22,45,45,sound);
-    const sections=[['hLevel','经典闯关',()=>newGame(meta.level)],['hTown','小镇',showTown],['hWard','装扮',showWardrobe],['hDex','图鉴',showDex],['hRank','排行',showRanking]];
-    sections.forEach(([id,name,fn],i)=>area(id,name,19+i*71,nav-18*k,68,71*k,()=>fn(showHome)));
-    area('hTrial','内测记录和 CSV 导出',74,H-44*k,242,44*k,showTrial);
+    const sections=[['hLevel','经典闯关',()=>newGame(meta.level)],['hRush','60 秒冲刺',rushIntro],['hMore','更多 · 图鉴、装扮、排行与 CSV',showMore]];
+    sections.forEach(([id,name,fn],i)=>area(id,name,26+i*116,nav-19*k,106,80*k,fn));
   } else {
     const {k,foot}=L;
+    if(S.lanes.length){
+      if(S.hasConvoy)area('whistle','救援哨，六连发可用',233,10*k,98,41*k,whistle);
+      if(S.lanes.length>1)area('depart','先送已上车的猫回家',284,60*k,84,42*k,()=>{
+        if(!canDepart())return toast('先救出一只猫，再点这里发车');
+        depart();
+      });
+    }
     area('gamePause','暂停与返回',8,0,52,56*k,pauseGame);
     area('gameAudio','声音开关',330,0,52,56*k,sound);
     ['undo','pop','shuffle','extra'].forEach((key,i)=>{
@@ -2854,6 +3158,7 @@ canvas.addEventListener('pointerdown',e=>{
   trial.touch();press=null;
   const {x,y}=localXY(e);
   const b=hitBuffer(x,y), c=hitGrid(x,y);
+  if(S.pickup){lift(c);return;}
   if(S.aim){grabColor(b||c||hitSlot(x,y));return;}
   if(b){tapBufferCar(b);return;}
   if(c)press={car:c,side:pickedEnd(c,x,y),t:performance.now(),preview:false,x,y};
@@ -2872,7 +3177,7 @@ window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!home){
     if($('#resume'))closeDialog();
-    else if(mask.hidden){if(S.aim)togglePaw();else pauseGame();}
+    else if(mask.hidden){if(S.pickup)whistle();else if(S.aim)togglePaw();else pauseGame();}
   }
 });
 
@@ -3028,7 +3333,7 @@ function frame(now){
     // 绘制
     ctx.clearRect(0,0,W,H);
     drawBackdrop(now);drawHeader(now);
-    drawBoard();if(S.trip)paintLanes(now);drawTray(now);drawTools(now);
+    drawBoard();if(S.trip){paintLanes(now);streaks(now);}drawTray(now);drawTools(now);
     const gridCars = S.cars.filter(c => c.state==='grid');
     gridCars.forEach(c => drawCar(c, now));
     if(press && press.preview && press.car.state==='grid') drawPreview(press.car);
