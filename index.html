@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>喵了个车 · 海岛来信 v0.9</title>
+<title>喵了个车 · 海岛奇遇 v0.10</title>
 <meta name="theme-color" content="#183d54">
 <style>
   :root{
@@ -271,6 +271,36 @@
   }
   @media(max-width:360px){.townHead{padding-inline:8px}.townFoot{padding-inline:11px}.townTip{letter-spacing:-.4px}}
   @media(min-width:430px) and (max-height:800px){.landscape{align-self:center;max-width:max(335px,51dvh);border-radius:0 0 18px 18px}}
+  #fishShop{height:21%}
+  #stranded{display:block;width:100%;height:auto;margin:10px auto 12px}
+  .lossBody h2{font-size:21px}.lossBody p{font-size:15px}
+  .lossLinks{display:flex;align-items:center;justify-content:space-between;margin-top:13px}
+  .lossLinks .btn,.lossLinks .quiet{display:block;text-shadow:none;background:none;box-shadow:none;margin:0;padding:8px 3px;font-size:14px;min-height:43px;border:0;width:auto;color:#16746c}
+  .lossLinks .quiet{color:#486078;flex-shrink:0}
+  .mask:has(.reviewing){background:none;align-items:end;padding:6px}
+  .reviewing{padding:10px 14px;box-shadow:none}.reviewing .lossBody{display:none}
+  #reviewBar b{font-size:14px}
+  #reviewBar .btn{margin:6px 0 4px;padding:10px}
+  @media(max-height:650px){.dialog:has(.lossBody){padding:12px}#stranded{width:79%}.lossLinks{margin-top:5px}}
+  #busLook,#recordArt{display:block;width:100%;height:auto;border-radius:15px;margin:14px auto}
+  .paintList{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .paintList button{border:2px solid #accdc9;padding:11px 2px;border-radius:15px;background:#fffdf5;color:#274257;font:inherit;font-weight:700;cursor:pointer}
+  .paintList button[aria-pressed=true]{background:#e4faf2;border-color:#008478}
+  .paintList button:disabled{opacity:.64}
+  .paintList i{display:inline-block;width:15px;height:15px;border:1.5px solid #184255;vertical-align:middle;margin-right:6px;border-radius:50%}
+  .paintList small{font-size:11px;color:#365166;display:block;margin-top:3px}
+  .memory b{color:#13425a}.photoNav{display:flex;gap:10px}
+  .photoNav .btn{padding:9px 3px;font-size:14px}
+  .memory.debut{transform-origin:50% 78%}
+  @media(prefers-reduced-motion:no-preference){
+    .memory.debut{animation:develop .65s ease-out}
+    @keyframes develop{from{transform:rotate(-4deg) scale(.85);filter:brightness(1.7)}60%{transform:rotate(1deg) scale(1.02)}to{transform:rotate(0);filter:brightness(1)}}
+  }
+  #friendCode{width:100%;padding:15px;border:2px solid #67b5a7;color:#153850;border-radius:12px;font-size:22px;text-align:center;letter-spacing:5px;user-select:text;-webkit-user-select:text}
+  #inviteHint{padding-top:8px}#tripCard{color:#036761}
+  #recordArt{width:min(100%,38vh)}.versus{font-size:14px;color:#116862;font-weight:700}
+  @media(max-height:670px){.dialog:has(#tripHome) .memory canvas{width:auto;max-width:100%;max-height:18vh;margin:0 auto 3px}.dialog:has(#tripHome) .quiet{padding:5px 9px}}
+
 </style>
 </head>
 <body>
@@ -287,7 +317,7 @@
 
 // 进入小镇或开局后记录。每局一个键，只改写当前局，避免覆盖其他标签页的历史。
 const Trial = (() => {
-  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.9-t1';
+  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.10-t1';
   const placements = {revive:'复活', prop:'闯关道具', daily_prop:'挑战道具', double:'双倍金币'};
   const formats = {level:'闯关', daily:'挑战',rush:'冲刺',rescue:'救援',town:'小镇',errand:'委托'};
   const pad = n => String(n).padStart(2,'0');
@@ -446,7 +476,14 @@ const Trial = (() => {
       } catch { unavailable = true; return false; }
       device = null; usedChars = null; unsaved.clear(); damaged = false; unavailable = !storage; return true;
     }
-    return {start,leave,touch,mark,setVisible,setModal,checkpoint,read,clear,
+    // 去小镇再返回结算时，后续的成绩卡事件仍归到原通关局，不重开或补记时长。
+    function resumeResultOnReturn(){
+      const won=current,owner=device;
+      return ()=>{
+        if(!current&&won?.status==='won'&&device===owner&&!erasedElsewhere)current=won;
+      };
+    }
+    return {start,leave,touch,mark,setVisible,setModal,checkpoint,read,clear,resumeResultOnReturn,
       changed(e){ if(e.key?.startsWith(prefix)) usedChars=null; if(e.key===null || (e.key===identity && device && e.newValue!==device)) invalidate(); },
       fail:left=>transition('playing','blocked','slot_full',String(left)),
       revive:way=>{ transition('blocked','playing','revive',way); touch(); },
@@ -468,7 +505,7 @@ const Trial = (() => {
     let inter=0, closed=0, shares=0,orders=0,grabs=0,rescued=0,chains=0,bestChain=0;
     let trips=0,allSaved=0,early=0,autoDepart=0,whistles=0,spared=0,swift=0;
     const actions={town_view:0,town_build:0,town_pet:0,album_view:0,decision_shown:0,decision_continue:0,
-      photo_unlocked:0,letter_open:0,town_recall:0,rescue_reunited:0,rescue_retry:0,guest_new:0,errand_start:0,errand_complete:0};
+      photo_unlocked:0,letter_open:0,town_recall:0,rescue_reunited:0,rescue_retry:0,guest_new:0,errand_start:0,errand_complete:0,lock_preview:0,lane_preview:0,unlock_before_full:0,loss_review:0,retry_after_fail:0,card_save:0,friend_start:0,souvenir:0};
     const rush={starts:0,finished:0,best:0,ms:0};
     for(const r of snapshot.runs){
       // 计时模式单独计纪录，不参与解谜通过率。
@@ -563,7 +600,7 @@ const Trial = (() => {
     for(const [key,title] of Object.entries({town_view:'进入小镇',town_build:'建造',town_pet:'抚摸',album_view:'打开相册',
       photo_unlocked:'首次解锁合影',letter_open:'来信开局',town_recall:'小镇补救开局',rescue_reunited:'补齐本站居民',
       decision_shown:'出现发车选择',decision_continue:'选择后继续操作',rescue_retry:'主动补救开局',guest_new:'新居民入住',
-      errand_start:'每日委托开局',errand_complete:'完成每日委托'}))overview(title,x.actions[key],'次');
+      errand_start:'每日委托开局',errand_complete:'完成每日委托',lock_preview:'预览锁车',lane_preview:'查看车道',unlock_before_full:'首次槽满前开锁',loss_review:'失败回看',retry_after_fail:'失败后重开',card_save:'请求保存成绩卡',friend_start:'好友挑战开局',souvenir:'领取小鱼干'}))overview(title,x.actions[key],'次');
     overview('完成订单',x.orders,'单');overview('彩虹爪使用',x.grabs,'次');
     overview('首次游玩',x.first); overview('活跃天数',x.days,'天'); overview('会话数',x.sessions,'次');
     overview('首玩后 D1 进镇',x.townD1);overview('首玩后 D7 进镇',x.townD7);
@@ -813,7 +850,7 @@ const store = {
   set(k, v){ try{ localStorage.setItem('mlgc2_'+k, JSON.stringify(v)); }catch(e){} },
 };
 // 从旧档首次读取后，将关卡、货币、建设和相册作为同一快照提交，保留旧键。
-const previous=store.get('progress09',null)||store.get('progress08',null);
+const previous=store.get('progress10',null)||store.get('progress09',null)||store.get('progress08',null);
 const meta = {
   level: store.get('level', 1),
   rescue: store.get('rescue07',null)||store.get('rescue06',{})||{},
@@ -846,7 +883,7 @@ if(previous?.rescue && previous?.town && previous?.book){
 }
 function save(){
   const {rescue,stars,town,coins,book}=meta;
-  store.set('progress09',{rescue,stars,town,coins,book});
+  store.set('progress10',{rescue,stars,town,coins,book});
   for(const k of ['level','inv','dex','dexClaimed','gift','sound','province','daily','streak','contrib','skins','tyDate','winStreak','seenLong'])store.set(k,meta[k]);
 }
 
@@ -1179,7 +1216,7 @@ function blockerOf(c,side){
 function pickedEnd(c,x,y){
   if(!c.dual)return;
   const p=homeOf(c),delta=c.dir%2?x-p.x:y-p.y;
-  if(Math.abs(delta)<L.cell*.1)return;
+  if(Math.abs(delta)<L.cell*.17)return;
   return c.dir%2?(delta<0?3:1):(delta<0?0:2);
 }
 function stillBlocking(){
@@ -1189,7 +1226,7 @@ function rescueComplete(){return S.lanes.length>0 && S.lanes.every(l=>l.safe);}
 function releaseCars(c){
   if(!S.trip)return;
   if(c.key&&!S.key){
-    S.key=true;trial.mark('unlock',String(c.id));
+    S.key=true;if(!S.revives)trial.mark("unlock_before_full");trial.mark('unlock',String(c.id));
     const p=homeOf(c);
     burst(p.x,p.y,'#fed038');beep(1108,.17,'triangle');
     floatText(p.x,p.y,'车锁已打开','#cb551d',16);
@@ -1202,7 +1239,7 @@ function updateLanes(){
   }
   for(const lane of S.lanes){
     if(lane.safe||S.cars.some(c=>c.state==='grid'&&c.fy===lane.row))continue;
-    lane.safe=true;lane.at=performance.now();
+    lane.safe=true;lane.at=performance.now();syncDeparture();
     const y=L.by+(lane.row+.5)*L.cell;
     burst(31,y,'#ffce35',14);
     trial.mark(S.job?'errand_board':'cat_rescue',lane.name);
@@ -1253,6 +1290,7 @@ function resumeConvoy(){
 }
 document.addEventListener('visibilitychange',resumeConvoy);
 function beginMove(c,auto){
+  S.focus=null;
   if(!S.trip)return;
   if(!auto){
     S.moves++;S.train=1;S.comboUntil=0;
@@ -1310,10 +1348,14 @@ function missingGuests(n){
   const names=new Set(savedGuests(n).map(p=>p[1]));
   return TRIPS[n-1].pets.filter(p=>!names.has(p[1]));
 }
-function startRescue(n,source){
+function startRescue(n,source,target=0){
   const retry=!!meta.rescue[n]&&missingGuests(n).length>0;
   newGame(n,'rescue');
   trial.mark('rescue_source',source);
+  if(target){
+    S.target=target;
+    trial.mark('friend_start',String(target));toast('好友用了 '+target+' 步 · 全部接齐再比步数',2300);
+  }
   if(retry&&source!=='restart')trial.mark('rescue_retry',source);
 }
 function showTripWin(){
@@ -1332,26 +1374,31 @@ function showTripWin(){
   const primary=rescueAgain?'tripReplay':toTown?'tripTown':'tripNext';
   const btn=id=>`<button class="btn ${id===primary?'primary':id==='tripReplay'&&waiting?'retry':'ghost'}" id="${id}">${actions[id]}</button>`;
   const photo=r.photo>=0?POSTCARDS[r.photo]:null;
-  const panel=photo?`<div class="memory debut"><canvas id="debut" width="720" height="282" aria-label="${photo[0]}"></canvas>新合影 · <b>${photo[0]}</b>　${photo.slice(1).join('、')}</div>`
+  const panel=photo?`<div class="memory debut"><canvas id="debut" width="720" height="352" aria-label="${photo[0]}"></canvas>新合影 · <b>${photo[0]}</b>　${photo.slice(1).join('、')}</div>`
     :guests.length?`<div class="crew arrivals">${guests.map(p=>`<div>${crewFaces([p])}<b>${p[1]}</b></div>`).join('')}
       ${missing.map(p=>`<div class="emptySeat"><i>?</i><b>等${p[1]}</b></div>`).join('')}</div>`:'';
   openDialog(`<div class="eyebrow">救援队 · 第 ${n} 站 · ${S.trip.name}</div>
     <div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}">★</span>`).join('')}</div>
     <h2>${title}</h2>${panel}
+    ${S.target?'<div class="versus">'+compareFriend()+'</div>':""}
     <div class="resResult"><b>手动 ${S.moves} 步</b><b>最长 ${S.longest} 辆连发</b></div>
     <div class="swift ${r.firstSwift?'award':''}">${status}</div>
     <div class="receipt">${bonus?'首通 金币 +'+bonus+'　':''}${gain?'星星 +'+gain:'本站最高 '+meta.rescue[n].stars+' 星'}${extra?'　建设星 +'+extra:''}</div>
     ${btn(primary)}
     ${rescueAgain?'<small>从本站开头再来，已入住的小猫会保留</small>':''}
     <div class="tripActions">${Object.keys(actions).filter(id=>id!==primary&&actions[id]).map(btn).join('')}</div>
+    ${!partial?'<button class="quiet" id="tripCard">成绩卡 · 约战</button>':""}
     <button class="quiet" id="tripHome">返回海港</button>`);
   portraits();
   if(photo)onCanvas($('#debut'),2,()=>paintPhoto(groupMembers(photo),r.photo));
   $('#tripNext').onclick=()=>n<TRIPS.length?startRescue(n+1,'next'):showMap(1);
-  $('#tripReplay').onclick=()=>startRescue(n,'result');
+  $('#tripReplay').onclick=()=>startRescue(n,'result',S.target);
   if($('#tripTown'))$('#tripTown').onclick=()=>{
-    r.visited=true;showTown(showTripWin,(newcomers[0]||guests[0])[1]);
+    r.visited=true;
+    const resume=trial.resumeResultOnReturn();
+    showTown(()=>{resume();showTripWin();},(newcomers[0]||guests[0])[1]);
   };
+  if($('#tripCard'))$('#tripCard').onclick=showRecord;
   $('#tripHome').onclick=showHome;
 }
 
@@ -1376,7 +1423,7 @@ function showMap(page){
     return `<button class="stop ${next===n?'here':''}" id="stop${n}" ${available?'':'disabled'}>
       <span>${String(n).padStart(2,'0')}</span><div><b>${t.name}</b><small>${sub}</small></div></button>`;
   }).join('');
-  openDialog(`<div class="eyebrow">海岛来信　·　救援地图</div><h2>${crew.length} / ${crewTotal} 只猫咪到家</h2>
+  openDialog(`<div class="eyebrow">海岛奇遇　·　救援地图</div><h2>${crew.length} / ${crewTotal} 只猫咪到家</h2>
     <p class="mini">快救章 ${TRIPS.filter((_,i)=>meta.rescue[i+1]?.swift).length} / ${TRIPS.filter(t=>t.pets.length).length}　·　全救时场内至少保留 4 辆车</p>
     <div class="mapTabs"><button id="day" aria-pressed="${!part}">晴空湾 · 01–10</button>
     <button id="dusk" aria-pressed="${!!part}">星光港 · 11–20</button></div>
@@ -1387,10 +1434,85 @@ function showMap(page){
   TRIPS.forEach((_,i)=>{if((i<next||meta.rescue[i+1])&&$('#stop'+(i+1)))$('#stop'+(i+1)).onclick=()=>startRescue(i+1,'map');});
   $('#mapHome').onclick=showHome;
 }
+// 线路固定，约战码仅携带站点、全救步数及防误输校验位。不授予通关或奖励。
+function friendCode(level,moves){
+  const digits=String(level).padStart(2,'0')+String(moves).padStart(3,'0');
+  const check=[...digits].reduce((n,d,i)=>n+(i%2?3:1)*Number(d),1)%10;
+  return digits+check;
+}
+function inviteFriend(){
+  openDialog(`<div class="eyebrow">海岛奇遇 · 好友同关</div><h2>和好友比一比步数</h2>
+    <p>输入好友成绩卡上的 6 位挑战码<br>可挑战自己已开放的车站</p>
+    <input id="friendCode" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 位挑战码" aria-label="好友挑战码">
+    <p id="inviteHint" role="status">本地比拼 · 不联网，成绩由好友自行分享</p>
+    <button class="btn primary" id="friendGo">开始挑战</button>
+    <button class="btn ghost" id="friendBack">返回</button>`);
+  $('#friendBack').onclick=showMore;
+  $('#friendGo').onclick=()=>{
+    const code=$('#friendCode').value.trim(),hint=$('#inviteHint');
+    const n=Number(code.slice(0,2)),moves=Number(code.slice(2,5));
+    if(!/^\d{6}$/.test(code)||!TRIPS[n-1]||!moves||moves>100||code!==friendCode(n,moves)){
+      hint.textContent='挑战码不对，请检查成绩卡上的六位数字。';return;
+    }
+    if(n>nextStop()&&!meta.rescue[n]?.stars){
+      hint.textContent='第 '+n+' 站还没有开放，先完成前面的救援吧。';return;
+    }
+    startRescue(n,'friend',moves);
+  };
+}
+function compareFriend(){
+  if(!S.target)return '';
+  const diff=S.moves-S.target;
+  return '好友 '+S.target+' 步 · '+(S.receipt.partial?'接齐才能比步数':diff===0?'打成平手':diff>0?'多走 '+diff+' 步':'少走 '+(-diff)+' 步');
+}
+function showRecord(){
+  if(!S.receipt||S.receipt.partial||S.job)return;
+  const n=S.level,code=friendCode(n,S.moves),crew=S.receipt.guests;
+  openDialog(`<div class="eyebrow">海岛奇遇 · 我的成绩卡</div>
+    <canvas id="recordArt" width="900" height="1110" aria-label="第 ${n} 站，${S.moves} 步，挑战码 ${code}"></canvas>
+    <p class="mini" id="cardTip">保存图片发给朋友，对方在「更多玩法 → 好友同关」输入挑战码即可。</p>
+    <button id="saveRecord" class="btn primary">保存图片</button>
+    <button id="cardBack" class="btn ghost">返回结算</button>`);
+  const cv=$('#recordArt');
+  onCanvas(cv,3,()=>{
+    box(0,0,300,370,0,gradient(0,370,'#165576','#062f4e'));
+    for(let j=0;j<9;j++)star(j*38,12+j%2*14,3,'#c7f0ef77',null,0,4);
+    label('喵了个车  ·  海岛奇遇',150,30,15,'#fff3bf');
+    label('第 '+n+' 站  /  '+S.trip.name,150,58,23,milk);
+    ctx.save();rr(12,79,276,135,11);ctx.clip();
+    group(12,79,276/360,0,()=>{
+      const id=POSTCARDS.findIndex(g=>g.slice(1).every(name=>crew.some(p=>p[1]===name)));
+      if(id!==-1)paintPhoto(groupMembers(POSTCARDS[id]),id);
+      else{
+        townSky(0,false,0);
+        box(0,123,360,54,0,'#ffe6a5');coach(169,84,.86,1050);
+        crew.forEach(([,name,color],i)=>passenger(name,color,185+(i-(crew.length-1)/2)*57,146,.82,'happy'));
+      }
+    });
+    ctx.restore();
+    label(crew.length?crew.map(p=>p[1]).join('、')+' 全员到家':'闪电车队 · 全部出发',150,231,15,'#d8f9f1');
+    label(S.moves+' 步   ·   最长 '+S.longest+' 连发',150,259,22,'#ffdb78');
+    box(13,282,274,75,13,milk);
+    label('挑战码',65,306,15,navy);
+    label(code.split('').join(' '),183,306,21,'#08786e');
+    label('更多玩法 → 好友同关  ·  一起来挑战',150,336,13);
+  });
+  $('#saveRecord').onclick=()=>{
+    const link=document.createElement('a');
+    link.download='miao-'+code+'.png';link.href=cv.toDataURL('image/png');
+    document.body.appendChild(link);link.click();link.remove();
+    trial.mark('card_save',String(n));
+    $('#cardTip').textContent='如浏览器未下载，可截屏分享。挑战码 '+code;
+  };
+  $('#cardBack').onclick=showTripWin;
+}
+
 function showMore(){
-  openDialog(`<div class="eyebrow">海岛来信 · 更多</div><h2>港口服务站</h2>
+  openDialog(`<div class="eyebrow">海岛奇遇 · 更多</div><h2>港口服务站</h2>
     <button class="btn primary" id="hLevel">经典闯关 · 第 ${meta.level} 站</button>
     <button class="btn ghost" id="hDaily">经典日赛 · ${meta.daily.cleared?'已通关':'第 '+meta.daily.stage+' / 2 关'}</button>
+    <button class="btn ghost" id="hFriend">好友同关 · 输入挑战码</button>
+    <button class="btn ghost" id="hGarage">巴士车库 · 换配色</button>
     <button class="btn ghost" id="hWard">车辆装扮</button>
     <button class="btn ghost" id="hDex">猫咪图鉴</button>
     <button class="btn ghost" id="hRank">每日排行 · 示例</button>
@@ -1398,6 +1520,8 @@ function showMore(){
     <button class="btn ghost" id="moreHome">返回海港</button>`);
   $('#hLevel').onclick=()=>newGame(meta.level);
   $('#hDaily').onclick=startDaily;
+  $('#hFriend').onclick=inviteFriend;
+  $('#hGarage').onclick=()=>showGarage(showMore);
   $('#hWard').onclick=()=>showWardrobe(showMore);
   $('#hDex').onclick=()=>showDex(showMore);
   $('#hRank').onclick=()=>showRanking(showMore);
@@ -1474,7 +1598,7 @@ function paintLanes(now){
 function rescueActors(now){
   const {bx,by,bw,cell}=L;
   for(const l of S.lanes){
-    const t=l.safe?Math.min(1,Math.max(0,(now-l.at-145)/850)):0;
+    const t=l.safe?(lowMotion?1:Math.min(1,Math.max(0,(now-l.at-145)/850))):0;
     const x=bx-19+t*(bw+38);
     const y=by+(l.row+.5)*cell;
     if(t===1){
@@ -1486,13 +1610,21 @@ function rescueActors(now){
       });
       continue;
     }
-    const bounce=lowMotion?0:t?Math.abs(Math.sin(t*Math.PI*5))*11:Math.sin(now/335)*1.8;
+    const bounce=lowMotion?0:t?Math.sin(t*Math.PI)*22+Math.abs(Math.sin(t*Math.PI*3))*6:Math.sin(now/335+l.row)*1.8;
     oval(x,y+10,13,3,'#132a5540');
     if(t)for(let i=0;i<3;i++)star(x-18-i*14,y+4+Math.sin(now/93+i)*5,4,milk,'#ff9c4b',1,4);
-    const close=S.cars.filter(c=>c.state==='grid'&&c.fy===l.row).length<=1;
-    passenger(l.name,l.color,x,y-2-bounce,t?.62:.45,t?'happy':now%3000<120?'blink':close?'wink':'worried',-.08+Math.sin(now/430)*.09);
-    if(!l.safe){
-      const yy=y-28+Math.sin(now/230)*2;
+    const urgent=!l.safe&&S.slots.length>=S.cap-1;
+    const phase=lowMotion?1900:now+l.row*870;
+    const close=laneCars(l).length===1;
+    const mood=t?'happy':urgent?'worried':phase%6400<650?'yawn':phase%3000<130?'blink':close?'wink':'';
+    if(!t){
+      const flex=lowMotion?0:Math.sin(phase/190)*4;
+      const tail=[[x+7,y+10],[x+21,y+13,x+17,y+flex]];
+      line(tail,navy,5);line(tail,'#ffe091',2.3);
+    }
+    passenger(l.name,l.color,x,y-2-bounce,t?.62:.45,mood,lowMotion?0:t?Math.sin(t*Math.PI*5)*.24:Math.sin(phase/430)*.1);
+    if(!l.safe&&urgent&&!S.over){
+      const yy=y-26+Math.sin(phase/230)*1.6;
       dot(x,yy,8,'#ff6550',navy,1.5);label('!',x,yy-1,12,milk,900);
     }
   }
@@ -1529,36 +1661,118 @@ function drawWhistle(t,k){
   whistleIcon(254,t,.77*k,active);
   label(text,297,t-1,14,navy,900);
 }
-function tripHeader(y,k){
-  const n=S.lanes.length,done=aboard(),go=canDepart()&&!S.over;
-  const crew=S.lanes.find(l=>!l.safe),first=S.lanes.find(l=>l.safe);
-  const p=crew?S.cars.filter(c=>c.state==='grid'&&c.fy===crew.row).length:remaining();
-  const target=go||S.over&&done?first:crew||first;
-  if(n)passenger(target.name,target.color,43,y,.43*k,go||!crew?'happy':'');
-  else lifebuoy(43,y,.93*k,.25);
-  const text=!n?'闪电奖励站':S.over&&done?'已接 '+done+' / '+n+' 只':go?(done===1?first.name+'已上车':done+' 只已上车'):crew?'接'+crew.name:'全部上车';
-  label(text,106,y-1,15,go?'#067566':navy,900,'center',null,0,91);
-  if(go){
-    passenger(crew.name,crew.color,172,y,.39*k,'worried');
-    label(crew.name+'前面',231,y-9*k,13);
-    label('还挡 '+p+' 辆车',231,y+8*k,13,'#a84a23');
-  }else{
-    label(S.over||n&&!crew?'任务完成':n?'黄道剩 '+stillBlocking()+' 辆':'剩 '+p+' 辆',220,y-8*k,12);
-    box(169,y+5*k,102,7*k,4,'#c7ddde');
-    const progress=1-(n?stillBlocking()/S.goal:p/S.total);
-    if(progress>0)box(169,y+5*k,102*progress,7*k,4,'#1fb697');
+// 只读预览。沿当前车头逐格查找，长车占两格也只算一辆。
+function carsAhead(c){
+  const result=new Set();
+  BoardRules.ray(S.cfg,c,k=>{
+    const other=S.grid[k];
+    if(other&&other!==c)result.add(other);
+    return null;
+  });
+  return [...result];
+}
+function laneCars(l){return S.cars.filter(c=>c.state==='grid'&&c.fy===l.row);}
+function lockRoute(){
+  const key=S.cars.find(c=>c.state==='grid'&&c.key);
+  if(!key||S.key)return;
+  const locks=S.cars.filter(c=>c.state==='grid'&&locked(c)),ahead=carsAhead(key);
+  if(!locks.length)return;
+  return {key,locks,ahead,lit:new Set([...locks,key,...ahead])};
+}
+function glimpse(){
+  if(S.review)return S.review;
+  if(press?.preview)return press.route;
+  if(S.focus&&performance.now()<S.focus.until)return S.focus;
+}
+function inspectLane(i){
+  const l=S.lanes[i];
+  if(l.safe)return toast(l.name+'已经上车啦');
+  trial.touch();
+  const cars=laneCars(l);
+  S.focus={lit:new Set(cars),until:performance.now()+1700,lane:l};
+  trial.mark('lane_preview',l.name);
+}
+function startPreview(p){
+  p.preview=true;
+  if(!S.trip||(!locked(p.car)&&!p.car.key))return;
+  p.route=lockRoute();
+  if(p.route)trial.mark('lock_preview',p.car.key?'key':'lock');
+}
+function drawSpotlight(view){
+  if(!view)return;
+  const {key,locks,ahead,lit}=view;
+  const mark=(c,color)=>{
+    const p=homeOf(c),w=(c.dir%2?c.len:1)*L.cell-3,h=(c.dir%2?1:c.len)*L.cell-3;
+    box(p.x-w/2,p.y-h/2,w,h,10,null,navy,4);
+    box(p.x-w/2,p.y-h/2,w,h,10,null,color,2.7);
+  };
+  if(!key){for(const c of lit)mark(c,'#fff093');return;}
+  const badge=c=>{const a=homeOf(c);return [a.x+L.cell*.31,a.y-L.cell*.31];};
+  for(const c of locks){
+    const a=badge(c),b=badge(key),join=[a,[a[0],b[1]],b];
+    line(join,navy,4);ctx.save();ctx.setLineDash([5,5]);line(join,'#ffe17a',2.4);ctx.restore();
   }
-  box(281,y-17*k,85,34*k,13,go?'#d5f4e9':'#ffe594',go?'#4f9e92':null,1.5);
-  label(go?(done===1?'先送'+first.name:'先发车'):S.moves+' 步',323,y-1,14,go?'#066c61':navy,900);
-  if(n&&S.level>1&&!S.job){
-    const left=S.cars.filter(c=>c.state==='grid').length,cy=124*k;
-    box(255,cy-12*k,115,24*k,12,left>=4?'#fff6cf':'#efeff0');
-    star(271,cy,9*k,left>=4?'#ffbe22':'#bbc5d3',navy,1.1);
-    label('快救章 · 余 '+left,318,cy,12);
-    label(S.over?'本次救援已结束':go?'继续救，槽满会自动发车':n>1?'已接 '+done+' / '+n+' 只，接到一只即可发车':'清开黄道就能出发',132,cy,13,navy,800,'center',null,0,216);
+  for(const c of lit)mark(c,c===key?'#fffdf2':locked(c)?'#ff9074':'#ffda48');
+  for(const c of [key,...locks])roadBadge(c);
+  if(ahead.length){
+    const a=homeOf(key),b=homeOf(ahead.at(-1)),d=DIRS[key.dir];
+    const dx=d.dy*L.cell*.38,dy=-d.dx*L.cell*.38;
+    const pts=[[a.x+dx,a.y+dy],[b.x+dx,b.y+dy]];
+    line(pts,navy,4.2);line(pts,'#ffdf51',2.2);
   }
 }
+function tripHeader(y,k){
+  const n=S.lanes.length,done=aboard(),go=canDepart()&&!S.over;
+  if(S.over){
+    const won=!!S.receipt;
+    label(won?(S.departure==='full'?'槽满自动发车':S.departure==='choice'?'已提前发车':'任务完成'):'未能发车',87,y-1,16,won?'#057567':'#b64124');
+    label(n?'已接 '+done+' / '+n+' 只':won?'全部出发':'车位已满',223,y-1,15);
+    label(S.moves+' 步',328,y-1,15);
+    if(n&&S.level>1)label(won?'本次救援已结束':'车位已满 · 还有小猫在等车',195,124*k,14);
+    return;
+  }
+  if(n>1){
+    const w=354/n;
+    for(const [i,l] of S.lanes.entries()){
+      const x=18+i*w;
+      if(i)line([[x,y-14*k],[x,y+14*k]],'#c4dbd5',1.5);
+      const count=laneCars(l).length;
+      const badge=x+w-23;
+      passenger(l.name,l.color,x+22,y,.43*k,l.safe?'happy':'');
+      label(l.name,x+w*.515,y-1,n===3?15:16,navy,900,'center',null,0,w-72);
+      box(badge-15,y-13*k,30,26*k,10,l.safe?'#8debc0':'#ffe383');
+      if(l.safe)line([[badge-6,y],[badge-2,y+5],[badge+7,y-6]],'#006956',3.5);
+      else label(count,badge,y-1,16);
+    }
+  }else{
+    const l=S.lanes[0];
+    if(l)passenger(l.name,l.color,43,y,.43*k,'');
+    else lifebuoy(43,y,.93*k,.25);
+    label(l?'接'+l.name:'闪电奖励站',106,y-1,15,navy,900,'center',null,0,91);
+    label(l?'前面还挡 '+laneCars(l).length+' 辆':'剩 '+remaining()+' 辆',219,y-1,14);
+    box(281,y-17*k,85,34*k,13,'#ffe594');label(S.moves+' 步',323,y-1,14);
+  }
+  if(!n||S.level===1)return;
+  const view=glimpse(),cy=124*k;
+  if(view?.key){
+    const msg=view.ahead.length?'钥匙车前还挡 '+view.ahead.length+' 辆':'钥匙车可以出发了';
+    box(20,cy-15*k,350,30*k,14,navy);
+    label(msg+'　·　可打开 '+view.locks.length+' 把锁',195,cy-1,14,milk);
+  }else if(go){
+    label('已接 '+done+' 只，槽满自动发车',119,cy-1,14);
+    box(238,cy-15*k,128,31*k,14,'#b9f4d3','#077464',1.5);
+    label(done===1?'先送'+S.lanes.find(l=>l.safe).name:'先发车',302,cy-1,15,'#066550');
+  }else if(!S.job){
+    label(n>1?'点猫咪看挡路车，接一只可发车':'清开黄道就能出发',131,cy,13);
+    box(252,cy-12*k,118,24*k,12,'#fff6cf');
+    star(268,cy,9*k,'#ffbe22',navy,1.1);label('快救章 · 余 '+S.cars.filter(c=>c.state==='grid').length,317,cy,12);
+  }
+}
+
 function tripHint(){
+  const view=glimpse();
+  if(view?.key)return '实线标记挡路车，虚线连接红锁';
+  if(view?.lane)return view.lane.name+'前面还挡 '+view.lit.size+' 辆车';
   if(S.pickup)return '选一辆亮起的黄道车，直接吊到临时区';
   if(S.aim)return '点槽位里的车，抓走同色三辆';
   if(S.over)return '';
@@ -1573,10 +1787,10 @@ function tripHint(){
   if(S.slots.length>=S.cap-2)return '还剩 '+(S.cap-S.slots.length)+' 格，先凑三辆同色';
   if(S.ready&&S.cars.some(canLift))return '点上方救援哨，免费吊走一辆黄道车';
   if(S.job&&S.moves<2)return '帮'+S.job.from+'接到'+S.job.guest+'，完成今日委托';
-  if(S.moves<2&&!S.matches)return S.trip.hint;
+  if(S.moves<2&&!S.matches)return S.cars.some(locked)?S.trip.hint+' · 长按红锁':S.trip.hint;
   if(S.charge===2&&S.slots.length>=4)return '彩虹爪就绪！点爪印，再点槽里的车';
   if(S.level===6)return '点一辆领头车，闪电车会自动跟上';
-  if(S.cars.some(locked))return '先发出钥匙车，解开红色车锁';
+  if(S.cars.some(locked))return '长按红锁或钥匙，查看挡路车';
   return '移开黄道上的车即可过关，长按看路线';
 }
 // 连发轨迹只画在车场下层，不改变命中坐标。减少动态效果时只显示计数。
@@ -1688,7 +1902,7 @@ function newGame(level, mode='level',job=null){
   prepareBoard(level,mode);
   S.job=job;
   trial.start(mode,level,job?.date||(mode==='daily'?today():''));
-  trial.mark('edition','rescue-0.9');
+  trial.mark('edition','rescue-0.10');
   if(job){
     const passenger=S.lanes[0];
     passenger.name=job.guest;passenger.color=job.color;
@@ -1792,13 +2006,14 @@ function cat(x,y,k,type=0,emotion='',angle=0){
       path([[side*25,-26],[side*25,-14],[side*16,-20],[]],'#ff9996');
       const a=side*14;
       if(emotion==='happy'||(emotion==='wink'&&side>0))line([[a-4,2],[a,-5,a+4,2]],ink,3.2);
-      else if(emotion==='blink')line([[a-4,1],[a+4,1]],ink,3);
+      else if(emotion==='blink'||emotion==='yawn')line([[a-4,1],[a+4,1]],ink,3);
       else{oval(a,0,4.3,5.6,ink);dot(a-1.1,-2,1.65,'white');}
       if(emotion==='worried')line([[a-side*5,-11],[a+side*3,-8]],ink,2.7);
       oval(22*side,7,5,2.8,'#ff9e91');
       line([[side*27,5],[side*38,2]],ink,1.8);
       line([[side*27,9],[side*37,12]],ink,1.8);
     }
+    if(emotion==='yawn')oval(0,14,5,6,'#cc685b',ink,1.6);
     if(emotion==='happy'||emotion==='wink')path([[-6,8],[0,12,6,8],[4,21,-5,21,-6,8]],'#fc776c',ink,2.1);
     path([[-3,4],[3,4],[0,7],[]],ink,ink,1.3);
     line([[-7,8],[-3,12,0,7],[3,12,7,8]],ink,2.1);
@@ -1910,7 +2125,71 @@ function seashore(y,road,now){
   }
 }
 // 大巴朝左，车身悬架、眨眼、车轮和公路分别运动。
+function fishBag(x,y,k){
+  group(x,y,k,.11,()=>{
+    line([[-7,-8],[-7,-21,7,-21,7,-8]],navy,2.5);
+    box(-14,-10,28,23,4,'#ffe4a6',navy,2);
+    box(-14,-10,28,5,2,'#e89640',navy,1.4);
+    path([[3,2],[9,-1],[9,7],[3,4],[]],'#ff764a',ink,1.5);
+    oval(-2,3,6.5,4,'#ff764a',ink,1.5);dot(-5,2,1,ink);
+  });
+}
+function visitFishShop(v){
+  const puff=friends().find(p=>p.name==='泡芙');
+  if(!puff||v.area!==0||v.built<2)return;
+  const fresh=!meta.book.fish;
+  if(fresh){meta.book.fish=true;save();trial.mark('souvenir','fish');}
+  v.who=puff;v.petAt=performance.now();v.panel='hello';
+  renderTown(v);
+  townLine(v,fresh?'带上小鱼干啦！回海港看看驾驶台。':'车上的小鱼干，分给一起坐车的朋友。');
+  beep(660,.12);beep(990,.16,'triangle',.06,.1);
+}
+function homeSeats(){
+  const all=friends();
+  const puff=all.find(p=>p.name==='泡芙');
+  const other=all.find(p=>p.name===meta.book.seat&&p!==puff)||all.filter(p=>p!==puff).at(-1);
+  return [puff,other];
+}
+const busPaints=[
+  ['晴空黄','#fff4c5','#ffdf68','#ffab42','#ed6b34','#ffc334'],
+  ['薄荷湾','#defff5','#80eacf','#30b9ae','#087e8d','#5cd4bc'],
+  ['莓果岛','#fff0e8','#ffb8c4','#f77f9e','#b33d68','#ff929d'],
+  ['星河蓝','#d9efff','#97b3f2','#7484df','#4a479e','#89a2ed']
+];
+function paintAvailable(i){
+  return i===0||i===1&&(meta.town.area>0||meta.town.built.length>=2)||
+    i===2&&(meta.town.area>0||meta.town.built.length>=3)||i===3&&meta.book.starBus;
+}
+function showGarage(back){
+  const current=paintAvailable(meta.book.paint)?meta.book.paint:0;
+  const price=4,canBuy=meta.town.area===TOWN.length&&!meta.book.starBus;
+  const notes=['默认','建好小鱼铺','建好牛奶站','三地建成后可兑换'];
+  openDialog(`<div class="eyebrow">海岛奇遇 · 巴士车库</div>
+    <h2>${busPaints[current][0]}</h2>
+    <canvas id="busLook" width="660" height="360"></canvas>
+    <div class="paintList">${busPaints.map(([name,,color],i)=>`<button id="paint${i}" aria-pressed="${i===current}" ${paintAvailable(i)?"":"disabled"}><i style="background:${color}"></i>${name}<small>${i===current?"使用中":paintAvailable(i)?"换上":notes[i]}</small></button>`).join('')}</div>
+    <p class="mini">${meta.book.fish?'泡芙已把小鱼干放上车':'在小镇点建好的小鱼铺，带走一袋心意'}</p>
+    ${canBuy?`<button id="exchange" class="btn primary" ${townFunds()<price?"disabled":""}>用 4 星换星河蓝 · 现有 ${townFunds()} 星</button>`:''}
+    <button class="btn ghost" id="garageBack">返回</button>`);
+  onCanvas($('#busLook'),2,()=>{
+    box(0,0,330,180,17,gradient(0,180,'#9ee3fc','#ffebad'));
+    cloud(249,53,.83,milk);box(0,147,330,20,0,'#7ea4ab');coach(158,88,.9,1290);
+  });
+  busPaints.forEach((_,i)=>$('#paint'+i).onclick=()=>{
+    if(!paintAvailable(i))return;
+    meta.book.paint=i;save();trial.mark('bus_paint',String(i));showGarage(back);
+  });
+  if(canBuy)$('#exchange').onclick=()=>{
+    if(meta.book.starBus||townFunds()<price||townNext())return;
+    const fromExtra=Math.min(price,extraStars());
+    meta.book.spent+=fromExtra;meta.stars-=price-fromExtra;
+    meta.book.paint=3;meta.book.starBus=true;save();trial.mark('bus_exchange','4');showGarage(back);
+  };
+  $('#garageBack').onclick=back;
+}
+
 function coach(x,y,k,now){
+  const seats=homeSeats(),paint=busPaints[paintAvailable(meta.book.paint)?meta.book.paint:0];
   group(x,y,k,-.045,()=>{
     oval(3,68,136,11,'#1637504a');
     for(const x of [-95,83,-27]){
@@ -1922,8 +2201,8 @@ function coach(x,y,k,now){
     group(0,Math.sin(now/180)*1.8,1,0,()=>{
       lightbar(now);
       path([[-134,32],[-134,-26,-112,-64,-74,-68],[-39,-74,77,-73,110,-61],[135,-53,138,-20,138,20],[138,48,128,52,114,53],
-        [110,17,54,17,53,58],[-1,60],[-3,20,-52,20,-55,60],[-113,59],[-132,57,-134,49,-134,32]],gradient(-67,60,'#fff4c5','#ffdf68','#ffab42'),ink,4);
-      box(-129,16,265,16,6,'#ed6b34');
+        [110,17,54,17,53,58],[-1,60],[-3,20,-52,20,-55,60],[-113,59],[-132,57,-134,49,-134,32]],gradient(-67,60,paint[1],paint[2],paint[3]),ink,4);
+      box(-129,16,265,16,6,paint[4]);
       box(-127,15,262,8,3,'#fff6db');
       path([[-129,-7],[-124,-39,-107,-56,-84,-56],[-53,-56],[-24,-56,-17,-23,-17,0],[-29,13,-103,14,-129,5],[]],'#26516c',ink,3.5);
       path([[-125,-8],[-116,-50,-86,-52],[-53,-52],[-26,-53,-21,-6],[-60,-26,-98,-17,-125,-8]],'#83d7e8');
@@ -1931,9 +2210,15 @@ function coach(x,y,k,now){
         const a=23+65*i;box(a-28,-51,58,60,13,'#26516c',ink,3.5);
         ctx.save();rr(a-27,-50,56,58,12);ctx.clip();
         box(a-27,-50,56,41,6,'#8edfed');
-        cat(a,-15,.79,i?1:2,i?'happy':(now%4600<100?'blink':''),i?.1:-.09);
+        const p=seats[i];
+        if(p)passenger(p.name,p.color,a,-16,.72,now%4400<130?'blink':i?'happy':'wink',i?.1:-.09);
+        else{
+          box(a-19,-19,38,30,8,'#61b7c6',ink,1.7);
+          paw(a,-6,.69,'#a9ece5');
+          line([[a-19,-30],[a-9,-42]],'#dff7ff',4);
+        }
         ctx.restore();
-        for(const off of [-16,13])oval(a+off,8,7,5.5,i?'#bddcf7':'#fff6dc',ink,1.6);
+        if(p)for(const off of [-16,13])oval(a+off,8,7,5.5,'#fff6dc',ink,1.6);
       }
       // 司机和遮阳帽
       cat(-72,-21,1.09,0,now%3100<110?'blink':'wink',-.07);
@@ -1943,8 +2228,9 @@ function coach(x,y,k,now){
       });
       oval(-78,8,23,7,'#406681',ink,3);
       for(const a of [-96,-61])oval(a,5,8,6,'#ffce75',ink,2);
+      if(meta.book.fish)fishBag(-36,-3,.81);
       box(-140,-12,11,17,4,'#ff8750',ink,3);box(-22,-10,12,17,4,'#ff8552',ink,3);
-      path([[-134,17],[-111,9,-50,10,-18,15],[-10,27,-11,36,-17,42],[-25,55,-109,53,-128,44],[-135,42,-134,17]],'#ffc334',ink,2.6);
+      path([[-134,17],[-111,9,-50,10,-18,15],[-10,27,-11,36,-17,42],[-25,55,-109,53,-128,44],[-135,42,-134,17]],paint[5],ink,2.6);
       for(const a of [-117,-33]){
         dot(a,29,10,'#fff4c6',ink,2.7);dot(a-2,26,4,'white');
       }
@@ -2066,6 +2352,18 @@ function drawHome(now){
   const {k,road,start,second,nav,top}=homeLayout(),t=lowMotion?1650:now;
   seashore(road-105*k,road,t);
   coach(189,road-32*k,1.02*k,t);
+  if(!residents().length)group(309,road+20*k,k,0,()=>{
+    oval(0,32,43,7,'#34556850');
+    const bob=3*Math.sin(t/490);
+    oval(0,13,21,18,'#ffcd53',navy,2);
+    for(const i of [-1,1])oval(i*11,28,8,5,milk,ink,2);
+    passenger('泡芙',5,0,-10+bob,.97,'wink',.09);
+    group(27,10+bob,1,Math.sin(t/210)*.35,()=>{
+      oval(0,-8,10,13,milk,ink,2);paw(0,-9,.54,'#fe8978');
+    });
+    box(-50,4,14,10,3,null,navy,2);box(-61,10,36,24,6,'#fa7949',ink,2);
+    star(-44,22,7,'#ffe276',ink,1.3);
+  });
   logo(195,(road-126*k+top)/2-7*k,Math.min(1.03,.94*k),t);
   box(20,top-16,87,34,17,milk,navy,2);lifebuoy(38,top,.79,.2);
   label('地图',76,top-1,15);
@@ -2087,10 +2385,13 @@ function drawHome(now){
   const title=!job?'泡芙在等车':pending?job.from+'来信':'今日委托已完成';
   const sub=!job?'移开黄道上的车，接我回家吧！':pending?'能去接'+job.guest+'吗？':'回小镇看看大家吧';
   label(title,127,cy-15*k,19,'#077d75',900,'left');
-  label(sub,127,cy+14*k,16,navy,600,'left',null,0,job?173:214);
+  label(sub,127,cy+14*k,16,navy,600,'left',null,0,job?173:185);
   if(job){
     dot(327,cy,17*k,'#d6f3e6');label('›',327,cy-2,25,'#05796b');
     if(pending)dot(104,cy-21*k,6,'#ff6650',milk,2);
+  }
+  if(!job){
+    dot(331,cy,15*k,'#ffdc74');label('›',331,cy-2,24,navy);
   }
   line([[31,nav-42*k],[359,nav-42*k]],'#e5c994',1.5);
   ['猫咪小镇','限时冲刺','更多玩法'].forEach((name,i)=>{
@@ -2149,7 +2450,7 @@ function drawCar(c,now){
     const a=b+s*.14;
     if(grid || c.path.length || !c.state){
       const arr=[[-s*.143,a+s*.091],[0,a-s*.025],[s*.143,a+s*.091]];
-      line(arr,rim,s*.143);line(arr,free||use||!grid?'white':'#ffffffb3',s*.086);
+      line(arr,free?navy:rim,s*.155);line(arr,free||use||!grid?'white':'#ffffffce',s*.09);
     }
     const cy=b+s*.497;
     box(-w*.409,cy-s*.175,w*.818,s*.36,s*.167,free||!grid?'#fff9e5':'#e1ebea',rim,s*.022);
@@ -2225,6 +2526,7 @@ function drawHeader(now){
   }else{
     label(S.job?S.job.from+'的委托':daily?'每日挑战  '+S.level+' / 2':'第 '+S.level+' 站  ·  '+(S.trip?.name||station(S.level)),S.lanes.length?145:162,t-1,18,navy,900,'center',null,0,S.lanes.length?166:187);
     if(S.hasConvoy)drawWhistle(t,k);
+    else if(S.lanes.length>1&&!S.over)label(S.moves+' 步',282,t-1,16);
     else{coin(274,t,.93);label(meta.coins,310,t-1,15,navy,800,'center',null,0,44);}
   }
   box(16,y-23*k+3,358,45*k,16,'#64a9b2',navy,2);
@@ -2293,6 +2595,7 @@ function drawTools(now){
   }
   if(!daily)group(195,foot-16*k,k,0,()=>{
     const lit=S.charge===2&&(!S.trip||S.slots.length>=4);
+    if(S.trip&&!lit)ctx.globalAlpha=.62;
     if(lit){dot(0,0,41+Math.sin(now/170)*2,'#ffb6236b');star(37,-22,8,'#fff4b1',navy,1.4,4);star(-37,15,6,'#fdfcff',navy,1.4,4);}
     dot(0,4,35,'#d78138',navy,2.7);dot(0,0,35,lit?'#ffde55':'#fff9e1',navy,2.7);
     for(const [a,c] of ['#ff6a57','#f9bb25','#51cfa3','#4aabfa','#a988f7'].entries()){
@@ -2300,11 +2603,12 @@ function drawTools(now){
     }
     paw(0,1,1.27,lit?'#a955cd':'#7485a5',-.1);
     for(const i of [0,1]) box(-17+i*18,18,16,6,3,S.charge>i?'#10c891':'#e6e1d1',navy,1);
+    ctx.globalAlpha=1;
     label(S.aim?'取消抓取':S.trip&&S.grabs?'已使用':lit?'彩虹爪！':'彩虹爪',0,46,14,lit?'#9d3f80':navy,900);
   });
 }
 function drawHand(now){
-  if(S.over||S.rolling||S.aim||S.pickup)return;
+  if(S.over||S.rolling||S.aim||S.pickup||glimpse())return;
   let c;
   if(S.trip){
     if(S.level===1)c=S.grid[0]||freeCars().find(canLift);
@@ -2475,9 +2779,9 @@ function rushIntro(){
 }
 function rules(back){
   if(home||S.trip){
-    openDialog(`<div class="eyebrow">海岛来信 · v0.9</div><h2>帮小猫赶上巴士</h2>
+    openDialog(`<div class="eyebrow">海岛奇遇 · v0.10</div><h2>帮小猫赶上巴士</h2>
       <div class="guide"><b>01　给小猫让路</b><br>黄道空了，小猫就能上车。多猫站救到一只即可点右上方按钮先送它回家，槽满也会自动护送。救齐才能冲三星。全救时场内还剩至少四辆车即得快救章。第六站是清场奖励站。<br><br>
-      <b>02　看箭头出车</b><br>长按看路线，三辆同色消除。最后一格凑齐三辆也安全。双箭头可选车头，长巴占两格，入槽只算一辆。钥匙车开锁，问号车出口通畅时显色。<br><br>
+      <b>02　看箭头出车</b><br>点猫头像看车道，长按红锁查看钥匙和挡路车。三辆同色消除。最后一格凑齐三辆也安全。双箭头可点一端或轻划选方向，长巴占两格，入槽只算一辆。钥匙车开锁，问号车出口通畅时显色。<br><br>
       <b>03　六连发赢救援哨</b><br>闪电车会跟车，最后一格只在能三消时跟随。一次连发六辆后，点上方救援哨再点黄道车，可隔空移至临时区。<br><br>
       <b>04　彩虹爪</b><br>三消两次且槽内有至少四辆车时，点彩虹爪再点槽内的车。哨和爪每局各限一次，不降星，锁车和雾车不可选。下方四种道具各免费一次，使用后最多两星，复活后一星。<br><br><b>05　猫咪小镇</b><br>新居民 +1 建设星，首次快救 +3，完成每日委托 +2。点猫摸一摸，点路牌查看造价，再确认建造。今日来信累计七天有七份礼物，中断不清零。</div>
       <button class="btn primary" id="gotIt">知道了</button>`);
@@ -2539,7 +2843,7 @@ function freeCars(){ return S.cars.filter(c => c.state==='grid' && !blockerOf(c)
 
 function tapGridCar(c,side,auto=false){
   if(S.slots.length >= S.cap) return;
-  if(locked(c))return toast('先开走带钥匙的车');
+  if(locked(c))return toast('按住红锁，看看钥匙车在哪里');
   const b=blockerOf(c,side);
   if(b.car){
     // 冲到挡路车前再弹回来
@@ -2609,7 +2913,7 @@ function checkEnd(){
     return;
   }
   const board=S, win=result==='won';
-  board.over=true;board.aim=false;board.pickup=false;
+  board.over=true;board.focus=null;board.aim=false;board.pickup=false;
   if(board.mode==='rush'){advanceRush(win);return;}
   if(win&&S.trip){board.endedAt=performance.now();if(board.job)recordErrand();else recordTrip();}
   if(win) trial.win(!board.job&&(board.mode==='level'||S.trip) ? levelStars() : null);
@@ -2753,12 +3057,12 @@ function openDialog(html){
   stopClock();
   $('#pad').hidden=true;
   trial.setModal(true);
-  village=null;dialog.classList.remove('town-panel');
+  village=null;dialog.classList.remove('reviewing');dialog.classList.remove('town-panel');
   dialog.classList.remove('trial-panel');
   dialog.innerHTML = html; dialog.scrollTop=0; mask.hidden = false; press = null;
 }
 function closeDialog(){
-  village=null;mask.hidden=true;dialog.innerHTML='';$('#pad').hidden=false;
+  village=null;dialog.classList.remove('reviewing');mask.hidden=true;dialog.innerHTML='';$('#pad').hidden=false;
   trial.setModal(!!(!home&&S?.rolling));resumeClock();resumeConvoy();
 }
 function showWin(){
@@ -2782,7 +3086,7 @@ function breakStreak(){
 function restartCurrent(){
   trial.leave('restart');
   if(S.job)return newGame(S.level,'errand',S.job);
-  if(S.trip)return startRescue(S.level,'restart');
+  if(S.trip)return startRescue(S.level,'restart',S.target);
   closeDialog();
   if(S.mode === 'daily'){
     if(S.level === 2){ meta.daily.attempts++; save(); }
@@ -2792,6 +3096,67 @@ function restartCurrent(){
     newGame(S.level);
   }
 }
+// 按当前棋盘解释失败，不把挡路车数当作最短步数。
+function lossReason(){
+  const lane=S.lanes.filter(l=>!l.safe).sort((a,b)=>laneCars(a).length-laneCars(b).length)[0];
+  const lit=new Set(laneCars(lane)),count=lit.size;
+  const key=lockRoute();
+  // 依次追踪真正挡在出口的车。双向车两头都受阻时只给出一条可检查的路线。
+  const seen=new Set(),queue=[...lit];
+  while(queue.length){
+    const c=queue.shift();
+    if(seen.has(c))continue;
+    seen.add(c);
+    if(locked(c)&&key){
+      for(const other of seen)key.lit.add(other);
+      return {lane,count,view:key,why:'这条路上还有红锁，试试早点给钥匙车让路。'};
+    }
+    const hit=blockerOf(c).car;
+    if(hit)queue.push(hit);
+  }
+  const pairs=new Set(S.slots.filter(c=>S.slots.filter(p=>p.color===c.color).length===2).map(c=>c.color));
+  const why=pairs.size?'车位满了。剩两格时，优先找能凑齐三辆的颜色。':'车位满了。先集中移出同色车，再清黄道。';
+  return {lane,count,view:{lit:seen},why};
+}
+function showRescueLoss(btn){
+  const {lane,count,view,why}=lossReason();
+  openDialog(`<div class="lossBody">
+    <div class="eyebrow">${S.job?'每日委托':'第 '+S.level+' 站'} · ${S.trip.name}</div>
+    <canvas id="stranded" width="612" height="204"></canvas>
+    <h2>${lane.name}前面还挡 ${count} 辆车</h2><p>${why}</p>
+    <button class="btn primary" id="retry">再试一次</button>
+    <button class="btn ghost" id="inspectLoss">看看刚才的挡路车</button>
+    <div class="lossLinks">${btn}<button class="quiet" id="home">返回首页</button></div>
+    </div><div id="reviewBar" hidden><b>${view.key?'看虚线连接的红锁和钥匙':'高亮的是'+lane.name+'的车道与挡路车'}</b>
+      <div class="tripActions"><button class="btn primary" id="reviewRetry">再试一次</button>
+      <button class="btn ghost" id="reviewBack">返回结算</button></div></div>`);
+  onCanvas($('#stranded'),2,()=>drawStranded(lane));
+  const review=show=>{
+    S.review=show?view:null;
+    $('#reviewBar').hidden=!show;
+    dialog.classList.toggle('reviewing',show);
+    if(show)trial.mark('loss_review',lane.name);
+  };
+  $('#inspectLoss').onclick=()=>review(true);
+  $('#reviewBack').onclick=()=>review(false);
+  $('#reviewRetry').onclick=()=>$('#retry').click();
+}
+function drawStranded(lane){
+  box(0,0,306,102,13,gradient(0,102,'#bde9ef','#fff5bd'));
+  dot(235,42,24,'#ffdd82');
+  cloud(99,42,.7,'#fffde2');cloud(264,22,.55,'#fffde2');
+  path([[0,61],[21,24,69,61],[122,39,165,67],[245,48,306,64],[306,90],[0,89],[]],'#7fc5bd');
+  lighthouse(48,66,.62);
+  box(0,67,306,36,1,'#73cad4');
+  for(const x of [8,46,81,222,251,286])line([[x,71+x%13],[x+12,71+x%13]],'#fffce2ad',1.8);
+  box(0,85,306,17,2,'#ffdc89',navy,1.8);box(0,94,306,9,2,'#dc9e68');
+  oval(153,78,22,22,['#ffab41','#a6c9f9','#fff3d8','#75d3ba','#b6a0f2','#ffda60','#fffdf4'][lane.color],ink,2);
+  passenger(lane.name,lane.color,153,54,1.22,'worried',.1);
+  for(const x of [137,169])oval(x,86,10,6,milk,ink,2);
+  for(const [x,y] of [[98,45],[209,38]])star(x,y,6,'#ffdc69','#ae7a33',1.5);
+
+}
+
 function showLose(){
   if(S.loseSfx !== S.revives){ sfx.lose(); S.loseSfx = S.revives; } // 从广告/分享返回时不重复播放
   const daily = S.mode === 'daily';
@@ -2808,7 +3173,8 @@ function showLose(){
   else if(S.revives === 0) btn = `<button class="btn ad" id="revive">模拟视频复活（移出 ${Math.min(room,3)} 辆车）</button>`;
   else if(S.revives === 1) btn = '<button class="btn primary" id="revive">模拟分享求助复活</button>';
   else if(S.revives === 2 && !daily) btn = `<button class="btn primary" id="revive" ${meta.coins < COST ? 'disabled' : ''}>${COIN} ${COST} 金币复活</button>`;
-  openDialog(`<div class="big">😿</div><h2>${title}</h2><p>${tip}${S.mode==='level' && meta.winStreak >= 2 ? `<br><b style="color:#EF4F4F">重开或返回首页将中断 🔥${meta.winStreak} 连胜！</b>` : ''}</p>${matcha}${btn}
+  if(S.lanes.length)showRescueLoss(btn);
+  else openDialog(`<div class="big">😿</div><h2>${title}</h2><p>${tip}${S.mode==='level' && meta.winStreak >= 2 ? `<br><b style="color:#EF4F4F">重开或返回首页将中断 🔥${meta.winStreak} 连胜！</b>` : ''}</p>${matcha}${btn}
     <button class="btn ghost" id="retry">${daily && S.level === 2 ? '再挑战一次' : '重新开始'}</button>
     <button class="btn ghost" id="home">返回首页</button>`);
   const doRevive = way => {
@@ -2830,7 +3196,7 @@ function showLose(){
       () => doRevive('share'), showLose);
     else rv.onclick = () => { meta.coins -= COST; save();  doRevive('coins'); };
   }
-  $('#retry').onclick = restartCurrent;
+  $('#retry').onclick=()=>{if(S.trip)trial.mark('retry_after_fail');restartCurrent();};
   $('#home').onclick = () => { if(S.mode==='level')breakStreak(); showHome(); };
 }
 
@@ -3058,6 +3424,8 @@ function construct(){
     meta.coins+=region.reward;town.area++;town.built=[];
   }
   save();trial.mark('town_build',item.name);sfx.win();
+  if(item.name==='小鱼铺')return '小鱼铺开张！点店铺，让泡芙带鱼干上车。';
+  if(item.name==='牛奶站')return '牛奶站开张！巴士车库新增莓果岛配色。';
   return item.name+'建好啦！'+(complete?'区域建成，金币 +'+region.reward:'');
 }
 
@@ -3089,7 +3457,8 @@ function townJob(){
   const date=today(),seed=dayNumber(date),pool=[2,7,4,11,8,3,16,13];
   const level=pool[seed%pool.length],from=people[seed%people.length].name;
   const guest=['小桃','橘宝','七七','海盐','糯米','贝贝','小麦'][seed%7];
-  return {date,level,from,guest,color:seed%7};
+  const stories=['鱼干留了一半，和'+guest+'一起吃！','和'+guest+'一起睡过站的话，记得叫醒我。','谢谢你，今天敢跟新朋友打招呼了。','我们要去追海鸥啦！','这回我把车票藏在了帽子里。','下一站，带我们去看灯塔吧。','回程给你唱首歌！'];
+  return {date,level,from,guest,color:seed%7,story:stories[people.find(p=>p.name===from).trait]};
 }
 function recordErrand(){
   const {date}=S.job,days=meta.book.days;
@@ -3104,7 +3473,7 @@ function showErrandWin(){
   const {job,receipt}=S;
   openDialog(`<div class="eyebrow">每日委托 · ${job.date}</div>
     <div class="crew">${crewFaces([[0,job.guest,job.color]])}</div>
-    <h2>${job.guest}赶上巴士啦！</h2><p>${job.from}来信<br>“谢谢你，明天见！”</p>
+    <h2>${job.guest}赶上巴士啦！</h2><p>${job.from}来信<br>“${job.story}”</p>
     <div class="swift">${receipt.fresh?'建设星 +2':'本日奖励已领取'}${receipt.decor?' · 解锁'+receipt.decor:''}</div>
     <button id="errandBack" class="btn primary">回小镇看看</button>
     <button id="jobHome" class="btn ghost">返回海港</button>`);
@@ -3130,7 +3499,7 @@ function landButton(id,title,x,y){
   return `<button class="actor" aria-label="${title}" id="${id}" style="left:${x/3.6}%;top:${y/4.56}%"></button>`;
 }
 function showTown(back=showHome,focus=''){
-  trial.start('town',1,today());trial.mark('edition','rescue-0.9');
+  trial.start('town',1,today());trial.mark('edition','rescue-0.10');
   trial.mark('town_view',home?'home':S.job?'errand':S.trip?'rescue':'classic');
   const people=friends(),who=people.find(p=>p.name===focus)||people.find(p=>missingGuests(p.station).length)||people.at(-1);
   const recall=who&&missingGuests(who.station).length;
@@ -3155,11 +3524,15 @@ function panel(v,key){
 function pet(v,p){
   if(!p){startRescue(1,'town');return;}
   v.who=p;v.petAt=performance.now();
+  if(p.name!=='泡芙')meta.book.seat=p.name;
   const count=meta.book.pets[p.name]=(meta.book.pets[p.name]||0)+1;
   save();trial.mark('town_pet',p.name);
   const special=Object.keys(meta.book.days).length>=4&&count%3===1;
   const text=special?'今天给你留了靠窗的位置！':TRAITS[p.trait][1+count%3];
-  panel(v,'hello');townLine(v,text);
+  const friend=POSTCARDS.find(g=>g.includes(p.name)&&groupMembers(g).every(knows));
+  const pal=friend&&groupMembers(friend).find(other=>other!==p);
+  v.pal=pal;
+  panel(v,'hello');townLine(v,pal&&!special&&count%2?'和'+pal.name+'约好再去拍「'+friend[0]+'」啦！':text);
   beep(620,.13,'sine');beep(920,.15,'sine',.06,.08);
   paintTown(v.petAt);
 }
@@ -3188,7 +3561,7 @@ function renderTown(v,msg){
   v.walks=v.walks.map(slot=>slot||places.shift());
   v.built=built;v.days=days;
   const next=townNext(),funds=townFunds(),short=item&&funds<item.cost;
-  const building=item?'建造'+item.name:next?'前往建设':'去救援';
+  const building=item?'建造'+item.name:next?'前往建设':'巴士车库';
   const hour=new Date().getHours();
   v.night=meta.book.light==='auto'?hour<6||hour>=18:meta.book.light==='moon';
   const light=meta.book.light==='auto'?'自动':v.night?'夜晚':'白天';
@@ -3204,6 +3577,7 @@ function renderTown(v,msg){
     <div class="landscape"><canvas id="village" width="900" height="1140" aria-label="${districts[area]}全景"></canvas>
       <button id="tStars" aria-label="可用建设星 ${funds}，查看建造">★ ${funds} 建造</button>
       <button id="tMail">${done?'来信 ✓':'今日来信'}</button>
+      ${area===0&&built>=2?landButton('fishShop','小鱼铺，带一袋鱼干上车',301,178):''}
       ${item?landButton('lot','查看'+item.name+'造价',lx,ly-26):''}
       ${v.actors.map((p,i)=>landButton('actor'+i,'摸摸'+p.name,v.walks[i][0],v.walks[i][1]-15)).join('')}
     </div>
@@ -3213,7 +3587,7 @@ function renderTown(v,msg){
         <div class="townActions"><button id="tPet"></button><button id="recall" hidden></button></div></div>
       <div class="townRow" id="construction"><div>
         <b>${item?item.name+' · ★ '+item.cost:next?'下一站 · '+districts[town.area]:'三地全部建成'}</b>
-        <span>${msg||(short?'还差 '+(item.cost-funds)+' 星，去接猫或完成来信':item?'点下方按钮确认建造，建完本区得 '+TOWN[area].reward+' 金币':next?'本区已建成，去下一站看看吧':'欢迎回家')}</span></div>
+        <span>${msg||(short?'还差 '+(item.cost-funds)+' 星，去接猫或完成来信':item?'点下方按钮确认建造，建完本区得 '+TOWN[area].reward+' 金币':next?'本区已建成，去下一站看看吧':'去车库用余星换星河蓝涂装')}</span></div>
         <button id="build" ${short?'disabled':''}>${building}</button></div>
       <div class="townRow" id="mission"><div class="sender">${sender?crewFaces([[0,sender.name,sender.color]]):''}<div>
         <b>${job?job.from+'来信':'今日来信'}</b>
@@ -3238,6 +3612,7 @@ function renderTown(v,msg){
   };
   $('#tAlbum').onclick=()=>showAlbum(v);
   $('#tStars').onclick=()=>panel(v,'construction');
+  if($('#fishShop'))$('#fishShop').onclick=()=>visitFishShop(v);
   if(item)$('#lot').onclick=$('#tStars').onclick;
   $('#tMail').onclick=()=>panel(v,'mission');
   v.actors.forEach((p,i)=>$('#actor'+i).onclick=()=>pet(v,p));
@@ -3245,7 +3620,7 @@ function renderTown(v,msg){
     if(i<=town.area){v.area=i;renderTown(v);}
   });
   $('#build').onclick=()=>{
-    if(!next)return nextStop()>TRIPS.length?showMap():startRescue(nextStop(),'town');
+    if(!next)return showGarage(()=>renderTown(v));
     if(!here){v.area=town.area;return renderTown(v);}
     const message=construct();
     if(message){v.builtAt=performance.now();v.panel='construction';renderTown(v,message);}
@@ -3286,16 +3661,21 @@ function showAlbum(v,page=0){
 }
 function showPhotos(v,page){
   openDialog(`<h2>小镇纪念照</h2><p>伙伴们都到家，就能留下合影。</p>
+    <div class="photoNav"><button class="btn ghost" id="photoTop">返回相册</button>
+    ${Object.keys(meta.book.days).length>=7?'<button class="btn ghost" id="meteorSwitch">'+(meta.book.meteors?'恢复原景':'流星夜景')+'</button>':''}</div>
     ${POSTCARDS.map((g,i)=>{
       const missing=groupMembers(g).filter(p=>!knows(p));
-      return `<div class="memory">${missing.length?'':`<canvas id="photo${i}" width="720" height="282"></canvas>`}
+      return `<div class="memory">${missing.length?'':`<canvas id="photo${i}" width="720" height="352"></canvas>`}
         <b>${g[0]}</b> · ${missing.length?'还差 '+missing.map(p=>p.name).join('、'):g.slice(1).join('、')}</div>`;
     }).join('')}<button id="photoBack" class="btn ghost">返回相册</button>`);
   POSTCARDS.forEach((g,i)=>{
     const cv=$('#photo'+i);
     if(cv)onCanvas(cv,2,()=>paintPhoto(groupMembers(g),i));
   });
-  $('#photoBack').onclick=()=>showAlbum(v,page);
+  $('#photoTop').onclick=$('#photoBack').onclick=()=>showAlbum(v,page);
+  if($('#meteorSwitch'))$('#meteorSwitch').onclick=()=>{
+    meta.book.meteors=!meta.book.meteors;save();showPhotos(v,page);
+  };
 }
 
 // 小镇与合影使用游戏原有的 Canvas 画笔。保存上下文，防止画面切换污染主棋盘。
@@ -3558,6 +3938,10 @@ function paintTown(now){
       if(i<v.built){
         const growth=lowMotion?0:Math.max(0,1-(now-(v.builtAt??-1000))/550);
         group(x,y,(shore?.89:.94)+(i===v.built-1?.19*Math.sin(growth*Math.PI):0),0,()=>cottage(area*6+i,night));
+        if(area===0&&i===1&&!meta.book.fish){
+          const yy=y-76+Math.sin(3*t)*3;
+          dot(x,yy,17,milk,navy,2);fishBag(x,yy,.78);
+        }
       }else if(i===v.built){
         line([[x,y-4],[x,y-30]],'#855131',6);
         box(x-24,y-38,48,24,5,'#ffe4a1','#693e2b',2);
@@ -3593,9 +3977,13 @@ function paintTown(now){
       const x=cx+Math.sin(phase*.83)*(p.trait===1?2:11),y=cy+3*Math.cos(phase);
       const play=active&&now-v.petAt<1500;
       guestCat(p,x,y,1.08,phase,play);
+      if(p===v.pal&&now-v.petAt<1500&&!active){
+        const h=y-60-(lowMotion?0:Math.sin(phase*5)*4);
+        dot(x,h,12,milk,ink,1.4);paw(x,h,.61,'#f6756b');
+      }
       if(!play&&!area&&v.built>=2&&p.name==='泡芙'&&Math.cos(t*.85)>.56){
         box(x-126,y-24,90,23,12,milk,navy,1.35);
-        label('小鱼干好香！',x-81,y-13,12);
+        label(meta.book.fish?'上车吃鱼干！':'点点小鱼铺！',x-81,y-13,12);
       }
       if(active||v.actors.length<4){
         box(x-22,y+4,44,17,8,active?'#ffda68':milk,navy,1.2);
@@ -3604,41 +3992,157 @@ function paintTown(now){
     }
   });
 }
-function paintPhoto(groupList,i){
-  const days=Object.keys(meta.book.days).length;
-  const night=i===1||i===5||days>=7;
-  townSky(i===5?2:0,night,0);
-  box(0,105,360,36,0,night?'#856457':'#d99762');
-  for(let j=0;j<5;j++){
-    line([[0,106+j*8],[360,106+j*8]],'#573f42',1.1);
-    line([[0,107+j*8],[360,107+j*8]],'#c49d72',.8);
+function arm(x,y,k,a,c){
+ group(x,y,k,a,()=>{
+  oval(0,0,27,34,c,ink,2.6);
+  for(const s of [-1,1])oval(13*s,27,9,6,milk,ink,2);
+ });
+}
+function bun(x,y,k,r){
+ group(x,y,k,r,()=>{
+ path([[20,0],[42,-16],[38,0],[42,16],[19,5],[]],'#e18634','#773b27',2.6);
+ oval(-3,0,29,17,gradient(-12,17,'#ffd576','#de7f24'),'#773b27',2.8);
+ dot(-19,-2,2.6,'#693519');line([[-28,4],[-23,7,-20,5]],'#9d5024',2.2);
+ for(const x of [-7,1,9])line([[x,-8],[x+8,0,x,9]],'#bc5d2a',2);
+ line([[-18,-10],[-11,-15,-3,-13]],'#ffe797',3);
+ })
+}
+function breakfast(night){
+ box(0,0,440,215,0,night?gradient(0,160,'#282550','#7566bc'):gradient(0,160,'#75d9f8','#fff7b8'));
+ dot(276,79,37,'#fff7b5');if(night)dot(289,70,34,'#55489c');cloud(361,78,.83,'#fffbe2');cloud(81,62,.61,'#fffbe2');
+ path([[0,113],[89,48,155,112],[200,79,253,102],[336,70,440,104],[440,151],[0,151],[]],'#6fc5b6');
+ box(0,111,440,51,1,'#75d9d6');
+ box(10,0,12,190,0,'#cd7449',ink,2);box(418,0,12,190,0,'#cd7449',ink,2);
+ for(let i=0;i<10;i++){
+   const x=i*44,c=i%2?'#ff8254':'#fff3c3';
+   path([[x,-3],[x+44,-3],[x+44,23],[x+43,53,x+1,47,x,23],[]],c,ink,2)
+   line([[x+6,25],[x+9,36,x+20,37]],'#fff8e699',3);
+ }
+ path([[33,48],[146,44],[277,169],[149,179],[]],'#fff9bf33');
+ arm(143,158,1.46,0,'#ffdf68');arm(290,165,1.4,.08,milk);
+ passenger('泡芙',5,147,107,1.67,'wink',.08);
+ passenger('团子',2,293,122,1.66,'blink',-.16);
+ box(-2,165,445,53,1,'#f4ab5e',ink,2.7);
+ for(let i=0;i<15;i++)line([[i*33,169],[i*33-16,217]],'#d68348',1.5);
+ path([[89,166],[362,166],[383,216],[67,216],[]],'#fff6d5','#9a6257',1.9);
+ for(let j=0;j<9;j++)box(93+32*j,167,10,49,0,'#fb8c6858');
+ for(let j=0;j<3;j++)box(90,174+16*j,275,7,0,'#fb8c6858');
+ oval(223,188,82,15,'#fffbee',ink,2.4);oval(223,187,72,10,null,'#69c4bd',2);
+ oval(115,165,16,11,milk,ink,2.4); oval(325,165,18,11,milk,ink,2.4);
+ oval(178,168,14,11,milk,ink,2.5);
+ oval(263,165,15,11,milk,ink,2.5);
+ bun(217,172,1.08,-.08);
+ for(let i=0;i<2;i++)line([[207+i*18,146],[194+i*18,137,222+i*18,129,207+i*18,117]],'#fffee6',3);
+ oval(55,183,32,6,'#9d553c7d');oval(78,161,13,12,milk,ink,2.5);oval(78,161,7,6,'#ffb869',ink,1.5);
+ box(30,144,43,39,13,'#7ee0cf',ink,2.6);oval(51,144,21.5,6.5,'#fff4cd',ink,2.5);oval(51,145,17,4,'#9e513c');
+ star(51,165,8,'#fff89b','#44777f',1.6);
+ bun(414,188,.84,.47);bun(381,191,.83,-.33);
+ label('Z',368,88,22,'#5879ac');label('z',349,105,16,'#5879ac');
+ for(const [x,y,r] of [[67,90,7],[202,74,5],[87,56,4]])star(x,y,r,'#ffdc60','#995433',1.4)
+}
+function beacon(){
+ box(0,0,440,215,0,gradient(0,151,'#152753','#56448e','#f98982','#ffce8b'));
+ for(let i=0;i<43;i++){const x=(i*61)%440,y=3+i*29%86;dot(x,y,1+i%3*.29,'#fff3bbcc')}
+ for(const [x,y] of [[34,69],[142,34],[219,66],[312,19],[388,54]])star(x,y,4,'#ffe69a',null,0,4);
+ dot(369,37,26,'#fff4b6');dot(381,27,25,'#443c7e');
+ cloud(419,83,.86,'#fa99954a');cloud(177,97,.76,'#fa99954a');
+ path([[85,61],[408,-23],[455,34],[85,65],[]],'#fffcd73f');
+ path([[85,62],[436,1],[447,24],[85,65],[]],'#fffbc83b');
+ path([[0,148],[39,132,75,140],[136,109,172,135],[236,103,319,137],[357,115,440,125],[440,166],[0,166],[]],'#484471');
+ box(0,141,440,75,0,gradient(141,210,'#4e91b8','#163b63'));
+ for(let i=0;i<40;i++){
+  const x=i*53%451,y=145+i*39%70;
+  line([[x,y],[x+5+i%26,y]],'#ffdcc279',1.5);
+ }
+ for(let i=0;i<12;i++){
+  const x=87+Math.sin(i*7)*20,w=4+i*1.44;
+  line([[x-w,153+i*5],[x+w,153+i*5]],'#ffd574',2);
+ }
+ lighthouse(83,144,1.27);dot(83,61,21,'#ffda653c');dot(83,61,11,'#fff3a187');
+ path([[104,217],[145,188,194,179,242,180],[307,162,423,172,447,179],[448,216],[]],'#343c61','#13244e',3);
+ path([[132,200],[192,167,269,181],[336,149,485,170,446,188],[287,197],[189,193],[]],'#72989c','#283553',2);
+ arm(246,155,1.15,.1,milk);arm(330,161,1.08,-.13,'#ffdc5c');
+ path([[239,130],[199,142,180,119,148,147],[165,146],[154,161],[208,130,217,163,243,145],[]],'#32a6f6',ink,2.7);
+ line([[170,145],[197,132,212,147]],'#dcf1f9',2.5);
+ passenger('米粒',6,248,105,1.48,'happy',.21);
+ passenger('柚子',5,332,111,1.42,'wink',-.21);
+ for(let i=0;i<3;i++)line([[223+40*i,12+i*8],[187+40*i,30+i*8]],'#fff8c0',1.5);
+ for(let i=0;i<7;i++){const x=143+i*47,y=198+Math.sin(i)*5;dot(x,y,8,'#ffc96240');dot(x,y,2.5,'#ffe682');}
+}
+// 同一套画笔绘制合影和可导出的成绩卡，不依赖外部素材。
+function postcardScene(list,i,night){
+  // 画布 360 × 176。不同车站保留自己的构图和时段。
+  if(i<2){
+    group(0,0,360/440,0,()=>i===0?breakfast(night):beacon());
+    return;
   }
-  for(let x=5;x<380;x+=35){
-    box(x,90,6,23,1,'#a97f63','#4a4150',1);
-    box(x,90,6,3,1,'#fff7cc');
-  }
-  box(-8,92,380,5,1,'#f3c89c','#4a4150',1);
-  for(let x=0;x<360;x+=92){
-    line([[x,-2],[x+46,24,x+92,-2]],'#263752',1.2);
-    for(let j=1;j<=5;j++){
-      const u=j/6,y=52*u*(1-u)-2;
-      dot(x+92*u,y+2,5,'#fee18440');dot(x+92*u,y+2,2,'#ffed97');
+  const music=i===3,camp=i===4;
+  const sky=night||i===5;
+  townSky(i===5?2:0,sky,0);
+  const wood='#744736';
+  if(i===2){
+    box(-3,26,366,154,20,'#ffb53e',navy,4);
+    box(-3,41,366,108,10,'#2c5067',navy,3);
+    for(let j=0;j<3;j++){
+      const x=14+115*j;
+      box(x,49,102,87,12,gradient(49,136,sky?'#27517b':'#7cdaef',sky?'#c699b3':'#fcf2b4'),navy,2.5);
+      line([[x+10,72],[x+20,60]],'#fff9',4);
+    }
+    box(0,150,360,8,0,milk);
+    box(102,9,156,32,12,navy,milk,2);label('星光港   ·   末班车',180,24,16,'#ffe490');
+    for(let x=23;x<360;x+=34)dot(x,151,3,'#fff5c7',wood,1);
+  }else{
+    box(0,132,360,44,0,camp?'#f6cd87':music?'#d59763':'#e6f3ff');
+    if(camp){
+      path([[3,136],[58,43],[121,136],[]],'#ff845d',navy,2.6);
+      path([[27,136],[58,70],[87,136],[]],'#713f53',navy,2);
+      line([[58,43],[113,47],[159,135]],wood,2.2);
+      path([[58,43],[114,47],[162,136],[121,136],[]],'#ffc365',navy,2);
+      box(291,98,42,34,4,'#ffe974',navy,2);
+      box(288,98,48,8,4,'#ff8460',navy,2);
+      line([[304,100],[305,80,319,80,319,100]],navy,2.8);
+    }else if(music){
+      for(let x=10;x<360;x+=48)box(x,100,7,34,1,'#cf7d42',wood,1.7);
+      box(0,103,360,6,1,'#ffe2a4',wood,1.9);
+      for(let y=134;y<176;y+=10)line([[0,y],[360,y]],wood,1.1);
+      for(const [j,x] of [47,131,221,301].entries())group(x,38+j%2*15,.92,.22,()=>{
+        const c=['#ff7075','#37a989','#8070df','#ff9259'][j];
+        oval(0,0,7,5,c,navy,1.6);line([[6,0],[6,-18],[16,-14]],navy,3);
+      });
+    }else{
+      path([[0,147],[67,56,150,147],[230,32,360,128],[360,177],[0,177],[]],'#accce7');
+      oval(178,167,220,44,'#fcfcff');
+      for(const x of [24,323,349])gardenTree(x,128,.62,true);
+      for(let j=0;j<43;j++)dot(j*41%360,j*59%131,1+j%2,'#ffffffbc');
     }
   }
-  const gap=groupList.length===2?61:67;
-  groupList.forEach((p,j)=>{
-    const x=180+(j-(groupList.length-1)/2)*gap;
+  list.forEach((p,j)=>{
+    const x=i===2?65+j*115:180+(j-1)*79,y=i===2?94:101+Math.abs(j-1)*9;
     const fur=['#ffab41','#a6c9f9','#fff3d8','#75d3ba','#b6a0f2','#ffda60','#fffdf4'][p.color];
-    oval(x,124,29,4,'#322e464f');
-    oval(x,111,18,13,fur,ink,2);
-    for(const q of [-1,1])oval(x+q*9,121,6,4,milk,ink,1.6);
-    passenger(p.name,p.color,x,87,.94,'happy',x<180?.13:-.13);
+    if(i!==2)oval(x,y+46,31,5,'#43375440');
+    oval(x,y+28,22,16,fur,ink,2);
+    for(const q of [-1,1])oval(x+q*12,y+40,8,6,milk,ink,1.8);
+    passenger(p.name,p.color,x,y,1.06,i===5?'blink':j===1?'wink':'happy',(1-j)*.15);
+    if(music&&j===1){line([[x+18,y+22],[x+36,y+39]],navy,6);dot(x+15,y+19,8,'#8dafbd',navy,2);}
   });
-  if(days>=5){
-    box(3,3,354,135,7,null,'#ffd16c',4);
-    for(const x of [15,345])for(const y of [15,126])star(x,y,9,'#ffdc79','#914c32',1.4);
+  if(camp)group(285,149,.85,0,()=>{
+    for(const d of [-1,1])line([[-18,d*6],[18,-d*6]],wood,7);
+    path([[-10,0],[-23,-14,-7,-23,-5,-36],[8,-28,4,-18,12,-22],[23,-2,0,5,-10,0]],'#ff843f',wood,1.5);
+    oval(0,-9,6,9,'#ffeb75');
+  });
+}
+function paintPhoto(list,i){
+  const days=Object.keys(meta.book.days).length,night=days>=7&&!!meta.book.meteors;
+  postcardScene(list,i,night);
+  if(night)for(let j=0;j<3;j++){
+    const x=146+j*46;
+    line([[x,10+j*4],[x-27,23+j*4]],'#fff8ae',2);
+    star(x-28,23+j*4,4,'#fff7ac',null,0,4);
   }
-  if(days>=7)for(let q=0;q<4;q++)line([[72+q*53,18],[48+q*53,37]],'#fff4a6',1.6);
+  if(days>=5){
+    box(3,3,354,170,7,null,'#ffdc79',4);
+    for(const x of [12,348])for(const y of [12,164])star(x,y,8,'#ffe581','#a76028',1.1);
+  }
 }
 
 function drawCarPreview(cv, i, len=1){
@@ -3889,6 +4393,9 @@ function installControls(){
     });
     area('hMap','救援地图，选择站点',16,top-21,98,42,showMap);
     if(residents().length)area('hLetter','今日来信，查看委托或回到小镇',28,second-2,334,96*k+6,visitLetter);
+    else area('hPuff','泡芙在等车，开始第一站',28,second-2,334,96*k+6,()=>startRescue(1,'puff'));
+    area('hBus','巴士车库，选择车身颜色',60,homeLayout().road-109*k,267,158*k,()=>showGarage(showHome));
+    if(!residents().length)area('hWait','接泡芙上车',266,homeLayout().road-24*k,92,90*k,()=>startRescue(1,'puff'));
     area('hHelp','玩法说明',284,top-22,45,45,()=>rules(showHome));
     area('hAudio','声音开关',334,top-22,45,45,sound);
     const sections=[['hTown','猫咪小镇',()=>showTown(showHome)],['hRush','60 秒冲刺',rushIntro],['hMore','更多玩法 · 经典闯关、经典日赛、图鉴、装扮、排行与 CSV',showMore]];
@@ -3897,12 +4404,16 @@ function installControls(){
     const {k,foot}=L;
     if(S.lanes.length){
       if(S.hasConvoy)area('whistle','救援哨，六连发可用',233,10*k,98,41*k,whistle);
-      if(S.lanes.length>1)area('depart','先送已上车的猫回家',284,60*k,84,42*k,()=>{
+      if(S.lanes.length>1)S.lanes.forEach((l,i)=>area('lane'+i,'查看'+l.name+'的车道',18+i*354/S.lanes.length,58*k,354/S.lanes.length,46*k,()=>inspectLane(i)));
+      if(S.lanes.length>1)area('depart','先送已上车的猫回家',234,105*k,136,39*k,()=>{
         if(!canDepart())return toast('先救出一只猫，再点这里发车');
         depart();
       });
     }
-    if(S.lanes.length&&S.level>1&&!S.job)area('quickInfo','快救章条件',250,106*k,126,36*k,()=>toast('一次接齐所有猫，场内至少留下 4 辆车'));
+    if(S.lanes.length&&S.level>1&&!S.job){
+      area('quickInfo','快救章条件与步数',250,106*k,126,36*k,()=>toast('已走 '+S.moves+' 步 · 一次接齐所有猫，场内至少留 4 辆车'));
+      syncDeparture();
+    }
     area('gamePause','暂停与返回',8,0,52,56*k,pauseGame);
     area('gameAudio','声音开关',330,0,52,56*k,sound);
     ['undo','pop','shuffle','extra'].forEach((key,i)=>{
@@ -3913,6 +4424,11 @@ function installControls(){
     });
     if(S.mode!=='daily')area('power','彩虹爪，充满后选择任意车辆',152,foot-55*k,86,106*k,togglePaw);
   }
+}
+function syncDeparture(){
+  const go=canDepart();
+  if($('#depart'))$('#depart').hidden=!go;
+  if($('#quickInfo'))$('#quickInfo').hidden=go;
 }
 function hitSlot(x,y){
   for(let i=0;i<S.slots.length;i++){
@@ -3933,6 +4449,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(S.pickup){lift(c);return;}
   if(S.aim){grabColor(b||c||hitSlot(x,y));return;}
   if(b){tapBufferCar(b);return;}
+  S.focus=null;
   if(c)press={car:c,side:pickedEnd(c,x,y),t:performance.now(),preview:false,x,y};
 });
 canvas.addEventListener('pointerup',e=>{
@@ -3940,6 +4457,10 @@ canvas.addEventListener('pointerup',e=>{
   const p=press;press=null;
   if(race){tickRush();if(!race.left){finishRush();return;}}
   const q=localXY(e);
+  // 无论上一帧是否及时绘制，长按松手都不能出车。双向车也可以沿箭头短划。
+  if(!p.preview&&performance.now()-p.t>=220)return;
+  const drag=p.car.dir%2?q.x-p.x:q.y-p.y;
+  if(p.car.dual&&Math.abs(drag)>L.cell*.19)p.side=p.car.dir%2?(drag<0?3:1):(drag<0?0:2);
   if(!p.preview && !home && mask.hidden && !S.over && p.car.state==='grid' &&
     Math.hypot(p.x-q.x,p.y-q.y)<L.cell*.8)tapGridCar(p.car,p.side);
 });
@@ -4041,7 +4562,7 @@ function frame(now){
   }else if(S){
     if(race&&!S.over&&mask.hidden){tickRush();if(!race.left)finishRush();}
     // 长按预览
-    if(press && !press.preview && now - press.t > 220) press.preview = true;
+    if(press && !press.preview && now - press.t > 220) startPreview(press);
 
     // 巴士时间线
     const bd = busDims();
@@ -4112,8 +4633,14 @@ function frame(now){
     if(S.flashAt&&!lowMotion&&now-S.flashAt<180)ctx.translate(Math.sin((now-S.flashAt)*.12)*1.8,0);
     drawBoard();if(S.trip){paintLanes(now);streaks(now);}
     const gridCars = S.cars.filter(c => c.state==='grid');
-    gridCars.forEach(c => drawCar(c, now));ctx.restore();
-    if(press && press.preview && press.car.state==='grid') drawPreview(press.car);
+    const view=glimpse();
+    for(const c of gridCars){
+      ctx.globalAlpha=view&&!view.lit.has(c) ? .34 : 1;
+      drawCar(c,now);
+    }
+    ctx.restore();
+    drawSpotlight(view);
+    if(!view&&press?.preview&&press.car.state==='grid')drawPreview(press.car);
     drawHand(now);drawRays(now);
     if(S.mode==="level" && !S.aim)drawLemon(now);
     const rest = S.cars.filter(c => c.state==='slot' || c.state==='buffer' || c.state==='die');
