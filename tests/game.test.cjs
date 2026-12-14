@@ -95,7 +95,7 @@ test('槽满与终败分开统计，模拟广告取消、后台、完播、复�
   assert.deepEqual({...ads.revive},{offer:3,start:2,complete:1,cancel:1,grant:1});
   g.click('hMore');g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
   const [raw,report]=await Promise.all(g.blobs.map(b=>b.text()));
-  assert.match(raw,/mlgc-0\.9-t1/);
+  assert.match(raw,/mlgc-0\.10-t1/);
   assert.match(raw,/"ad_complete","revive","\d+","1",""\r\n/);
   assert.match(report,/"真实收益","未接入"/);
   assert.match(report,/"转化率","33\.3","%","1","3"/);
@@ -272,7 +272,7 @@ test('从首页逐站通关，无道具、无复活、无彩虹爪。33 只猫�
   g.click('tBack');g.click('hMore');g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
   const [raw,summary]=await Promise.all(g.blobs.map(b=>b.text()));
   for(const name of ['cat_rescue','unlock','convoy','first_move','trip_moves','trip_first'])assert.match(raw,new RegExp(name));
-  assert.match(raw,/"edition","rescue-0.9"/);assert.match(summary,/"救援 10","通过率","100"/);
+  assert.match(raw,/"edition","rescue-0\.10"/);assert.match(summary,/"救援 10","通过率","100"/);
   assert.match(summary,/"最长连锁","15"/);assert.match(summary,/"猫咪上车次数","33"/);
   assert.match(summary,/"快救达成","19"/);assert.equal(x.allSaved,19);
   const back=game({storage:g.storage});
@@ -617,7 +617,7 @@ test('v0.8 同源快照升级，保留步数、居民、建设、使用记录和
   assert.equal(h.api.meta.book.pets.泡芙,7);
   assert.equal(h.api.meta.book.days['2026-11-21'],2);
   assert.equal(storage.getItem('mlgc2_progress08'),old);
-  assert.ok(storage.getItem('mlgc2_progress09'));
+  assert.ok(storage.getItem('mlgc2_progress10'));
 });
 test('主动发车主推下一站，槽满主推补救，已入住不再催；从小镇补齐只解锁一次合影',()=>{
   const g=game(),modal=()=>g.ids.get('dialog').markup;
@@ -679,4 +679,119 @@ test('路牌只能预览，再确认才扣建设星；相册与来信可切换�
   g.click('tMail');g.click('tJob');
   assert.equal(g.api.state().mode,'errand');
   assert.match(g.Trial.eventsCSV(g.trial.read()),/"letter_open","town"/);
+});
+
+test('v0.10 两个首站入口共用进度，鱼干、车身和居民同源保存，v0.9 快照不被覆盖',()=>{
+  const g=game();g.click('hPuff');drive(g,routes[0]);
+  g.click('tripTown');g.click('build');g.click('build');
+  const old=g.storage.getItem('mlgc2_progress10');
+  const storage=new Storage();storage.setItem('mlgc2_progress09',old);
+  const h=game({storage});h.click('hTown');h.click('fishShop');h.click('fishShop');
+  assert.equal(h.api.meta.book.fish,true);
+  assert.equal(h.api.trial().actions.souvenir,1);
+  h.click('tBack');h.click('hBus');h.click('paint1');h.click('paint2');h.click('garageBack');
+  const j=game({storage});
+  assert.equal(j.api.meta.book.paint,1);assert.equal(j.api.meta.book.fish,true);
+  assert.equal(j.api.meta.town.built.length,2);assert.equal(j.api.meta.rescue[1].moves,4);
+  assert.equal(storage.getItem('mlgc2_progress09'),old);
+  j.click('hRescue');assert.equal(j.api.state().level,2);
+  const fresh=game();fresh.click('hWait');assert.equal(fresh.api.state().level,1);
+});
+
+test('车道与锁车预览不移动或显色，按住钥匙也能看路线，解锁只记一次',()=>{
+  const g=game();g.api.rescue(19);const s=g.api.state();
+  const mist=s.cars.filter(c=>c.mist).length;
+  g.click('lane1');assert.equal(s.focus.lit.size,5);g.step(250);
+  g.tap(s.grid[9],430);g.tap(s.grid[26],350);
+  assert.equal(s.moves,0);assert.equal(s.slots.length,0);assert.equal(s.key,false);
+  assert.equal(s.cars.filter(c=>c.mist).length,mist);
+  drive(g,[24,25,26]);assert.equal(s.key,true);g.tap(s.grid[9],320);
+  const {actions}=g.api.trial();
+  assert.equal(actions.lock_preview,2);assert.equal(actions.lane_preview,1);
+  assert.equal(actions.unlock_before_full,1);
+  const summary=g.Trial.summaryCSV(g.trial.read());
+  assert.match(summary,/预览锁车/);assert.match(summary,/首次槽满前开锁/);
+});
+
+test('第 19 站回看保留满槽棋盘、红锁与阻挡关系，回看不重复曝光，失败重开和补救分开',()=>{
+  const g=game();g.api.rescue(19);const s=g.api.state();
+  for(const k of [11,18,36,6,0,29,23,28,'p3',17,7,41,'p5',19,35,5,22,12,24,30,3,31,14,4]){
+    if(typeof k==='string'){
+      g.click('power');g.tap(s.slots.find(c=>c.color===+k[1]));if(s.aim)g.click('power');
+    }else g.tap(s.grid[k]);
+    g.step(1200);
+  }
+  assert.equal(s.moves,23);assert.equal(s.slots.length,7);assert.equal(s.receipt,undefined);
+  assert.match(g.ids.get('dialog').markup,/阿布前面还挡 1 辆车/);
+  g.click('inspectLoss');g.step(240);
+  assert.equal(s.review.key,s.grid[26]);assert.equal(s.review.ahead.length,1);
+  assert.equal(s.review.ahead[0],s.grid[25]);assert.equal(s.review.locks.length,2);
+  assert.ok(s.review.lit.has(s.grid[21]));g.tap(s.grid[25]);assert.equal(s.moves,23);
+  g.click('reviewBack');assert.equal(s.review,null);
+  assert.equal(g.api.trial().ads.revive.offer,1);
+  g.click('inspectLoss');g.click('reviewRetry');
+  assert.equal(g.api.state().level,19);assert.equal(g.api.state().moves,0);
+  const x=g.api.trial();assert.equal(x.actions.loss_review,2);assert.equal(x.actions.retry_after_fail,1);
+  assert.equal(x.actions.rescue_retry,0);assert.equal(x.total.lost,1);assert.equal(x.total.starts,2);
+});
+
+test('无锁的满槽回看仍能模拟复活，后台不会提前发奖',()=>{
+  const g=game();g.api.rescue(2);drive(g,[9,4,14,20,15,0,1]);
+  const s=g.api.state();g.click('inspectLoss');g.step(250);assert.ok(!s.review.key);
+  g.click('reviewBack');g.click('revive');g.visible(false);g.step(5100);assert.equal(s.over,true);
+  g.visible(true);g.step(3200);assert.equal(s.revives,1);assert.equal(s.over,false);
+  assert.equal(g.api.trial().ads.revive.grant,1);assert.equal(s.review,null);
+});
+
+test('好友同关拒绝无效或未开放站点，输入成绩卡数字能复玩、重试、比步数',()=>{
+  const g=game();
+  g.click('hMore');g.click('hFriend');
+  const enter=code=>{g.ids.get('friendCode').value=code;g.click('friendGo');};
+  for(const bad of ['<svg>','010042','000001','200001']){enter(bad);assert.match(g.ids.get('inviteHint').textContent,/挑战码不对|还没有开放/);}
+  enter('050176');assert.match(g.ids.get('inviteHint').textContent,/还没有开放/);
+  assert.equal(g.api.trial().total.starts,0);assert.deepEqual(Object.keys(g.api.meta.rescue),[]);
+  enter('010048');drive(g,routes[0]);assert.match(g.ids.get('dialog').markup,/打成平手/);
+  g.click('tripCard');assert.match(g.ids.get('dialog').markup,/010048/);
+  g.click('cardBack');g.click('tripReplay');assert.equal(g.api.state().target,4);
+  drive(g,routes[0]);assert.equal(g.api.state().receipt.bonus,0);
+  g.click('tripNext');assert.equal(g.api.state().target,undefined);
+  assert.equal(g.api.trial().actions.friend_start,2);
+  assert.equal(g.api.trial().ads.revive.offer,0);
+});
+
+test('三地建满才用余星换涂装，切换原景、流星夜景和重复换色不重复扣星',()=>{
+  const g=game();const m=g.api.meta;
+  m.town={area:3,built:[]};m.book.days=Object.fromEntries(Array.from({length:7},(_,i)=>['2026-10-0'+(i+1),2]));
+  m.rescue[1]={stars:3,guests:['泡芙']};m.rescue[2]={stars:3,guests:['团子']};
+  m.book.spent=15;g.click('hBus');g.click('exchange');
+  assert.ok(!m.book.starBus);g.click('garageBack');
+  m.book.spent=10;g.click('hBus');g.click('exchange');
+  assert.equal(m.book.spent,14);assert.equal(m.book.starBus,true);
+  assert.ok(!g.ids.has('exchange'));g.click('paint0');g.click('paint3');g.click('garageBack');
+  assert.equal(m.book.spent,14);assert.equal(m.book.paint,3);
+  g.click('hTown');g.click('tAlbum');g.click('photoList');assert.ok(g.ids.has('photo0'));
+  assert.ok(!m.book.meteors);g.click('meteorSwitch');
+  assert.equal(game({storage:g.storage}).api.meta.book.meteors,true);
+  g.click('meteorSwitch');assert.equal(m.book.meteors,false);
+});
+
+test('从结算逛镇回来保存成绩卡，归入原局，不多算一次游戏或广告',()=>{
+  const g=game();g.click('hRescue');drive(g,routes[0]);g.click('tripTown');
+  g.click('tBack');g.click('tripCard');
+  g.ids.get('recordArt').toDataURL=()=>'data:image/png;base64,';
+  g.click('saveRecord');g.click('cardBack');
+  const x=g.api.trial();
+  assert.equal(x.actions.card_save,1);assert.equal(x.total.starts,1);
+  assert.equal(x.total.won,1);assert.equal(x.actions.town_view,1);
+  assert.equal(x.ads.revive.offer,0);
+});
+
+test('小屏双向车短划可选出口，长按释放不出车',()=>{
+  const g=game({w:320,h:568});g.api.rescue(4);const s=g.api.state();
+  drive(g,[26,20,21]);const car=s.grid[16],p=g.targetOf(car),canvas=g.ids.get('c');
+  g.tap(car,340);assert.equal(car.state,'grid');
+  const {W,H,L}=g.layoutState();
+  const at=delta=>({clientX:p.x*320/W,clientY:(p.y+L.cell*delta)*568/H});
+  canvas.emit('pointerdown',at(-.21));canvas.emit('pointerup',at(.24));
+  assert.equal(car.state,'slot');assert.equal(car.dir,2);
 });
