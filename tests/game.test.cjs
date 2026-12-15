@@ -95,7 +95,7 @@ test('槽满与终败分开统计，模拟广告取消、后台、完播、复�
   assert.deepEqual({...ads.revive},{offer:3,start:2,complete:1,cancel:1,grant:1});
   g.click('hMore');g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
   const [raw,report]=await Promise.all(g.blobs.map(b=>b.text()));
-  assert.match(raw,/mlgc-0\.11-t1/);
+  assert.match(raw,/mlgc-0\.12-t1/);
   assert.match(raw,/"ad_complete","revive","\d+","1",""\r\n/);
   assert.match(report,/"真实收益","未接入"/);
   assert.match(report,/"转化率","33\.3","%","1","3"/);
@@ -272,7 +272,7 @@ test('从首页逐站通关，无道具、无复活、无彩虹爪。33 只猫�
   g.click('tBack');g.click('hMore');g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
   const [raw,summary]=await Promise.all(g.blobs.map(b=>b.text()));
   for(const name of ['cat_rescue','unlock','convoy','first_move','trip_moves','trip_first'])assert.match(raw,new RegExp(name));
-  assert.match(raw,/"edition","rescue-0\.11"/);assert.match(summary,/"救援 10","通过率","100"/);
+  assert.match(raw,/"edition","rescue-0\.12"/);assert.match(summary,/"救援 10","通过率","100"/);
   assert.match(summary,/"最长连锁","15"/);assert.match(summary,/"猫咪上车次数","33"/);
   assert.match(summary,/"快救达成","19"/);assert.equal(x.allSaved,19);
   const back=game({storage:g.storage});
@@ -713,14 +713,18 @@ test('车道与锁车预览不移动或显色，按住钥匙也能看路线，�
   assert.match(summary,/预览锁车/);assert.match(summary,/首次槽满前开锁/);
 });
 
-test('第 19 站回看保留满槽棋盘、红锁与阻挡关系，回看不重复曝光，失败重开和补救分开',()=>{
-  const g=game();g.api.rescue(19);const s=g.api.state();
-  for(const k of [11,18,36,6,0,29,23,28,'p3',17,7,41,'p5',19,35,5,22,12,24,30,3,31,14,4]){
+function moonlight(g,count=24){
+  const s=g.api.state();
+  for(const k of [11,18,36,6,0,29,23,28,'p3',17,7,41,'p5',19,35,5,22,12,24,30,3,31,14,4].slice(0,count)){
     if(typeof k==='string'){
       g.click('power');g.tap(s.slots.find(c=>c.color===+k[1]));if(s.aim)g.click('power');
     }else g.tap(s.grid[k]);
     g.step(1200);
   }
+}
+test('第 19 站回看保留满槽棋盘、红锁与阻挡关系，回看不重复曝光，失败重开和补救分开',()=>{
+  const g=game();g.api.rescue(19);const s=g.api.state();
+  moonlight(g);
   assert.equal(s.moves,23);assert.equal(s.slots.length,7);assert.equal(s.receipt,undefined);
   assert.match(g.ids.get('dialog').markup,/阿布前面还挡 1 辆车/);
   g.click('inspectLoss');g.step(240);
@@ -887,4 +891,136 @@ test('退回闪电车时保留落点，下一次出车才重新跟随',()=>{
   assert.ok(last.bolt);g.click('tool0');g.step(1300);
   assert.equal(s.grid[8],last);assert.equal(s.rolling,false);
   assert.equal(s.moves,7);
+});
+
+test('发车区高至少 44 CSS 像素，与头像和棋盘分离，接猫前后棋盘不移动',()=>{
+  for(const [w,h] of [[320,520],[320,568],[375,667],[390,844],[430,932]]){
+    const g=game({w,h});
+    for(const n of [5,10,15,19,20]){
+      g.api.rescue(n);
+      const {L,H}=g.layoutState();
+      assert.ok(L.departH*h/H>=44);
+      assert.ok(L.departTop>=104*L.k&&L.departTop+L.departH<=L.by-10);
+      if(n===5){
+        assert.ok(g.ids.get('depart').hidden);
+        drive(g,routes[4].slice(0,6));
+        assert.equal(g.ids.get('depart').hidden,false);
+        assert.equal(g.layoutState().L.by,L.by);
+      }
+    }
+  }
+});
+
+test('第 5 站不同点击频率均在第 6 步显示合影目标，底部插画单独计数',()=>{
+  for(const interval of [300,500,800,1850]){
+    const g=game();g.api.rescue(5);
+    const s=g.api.state();
+    for(const k of routes[4]){
+      trip(g,k);g.step(20);
+      if(s.moves===6){
+        assert.equal(s.decision.moves,6);
+        assert.ok(s.memory.shown&&s.buses.length);
+        assert.ok(!s.memory.at);
+        assert.equal(g.ids.get('depart').hidden,false);
+      }
+      g.step(interval-20);
+      while(s.rolling)g.step(20);
+    }
+    const x=g.api.trial().actions,csv=g.Trial.eventsCSV(g.trial.read());
+    assert.equal(s.receipt.photo,1);
+    assert.equal(x.photo_eligible,1);assert.equal(x.photo_goal,1);
+    assert.match(csv,/"photo_goal","immediate"/);
+    assert.ok(csv.indexOf('"photo_goal"')<csv.indexOf('"decision_continue"'));
+    assert.match(g.Trial.summaryCSV(g.trial.read()),/"合影目标显示","1"/);
+  }
+});
+
+test('第 5 站先送米粒不误记底部插画，累计接齐后不重复曝光，标准约战也不展示',()=>{
+  const g=game();g.api.rescue(5);
+  for(const k of routes[4].slice(0,6)){trip(g,k);g.step(300);}
+  g.click('depart');g.step(1800);
+  const x=g.api.trial().actions;
+  assert.equal(x.photo_goal,1);assert.equal(x.photo_preview,0);
+  assert.match(g.ids.get('dialog').markup,/回去接柚子/);
+  g.click('tripReplay');drive(g,routes[4]);g.click('tripReplay');drive(g,routes[4].slice(0,6));
+  assert.equal(g.api.trial().actions.photo_goal,2);
+  assert.ok(!g.api.state().memory);
+  const h=game();enterCode(h,'1050179');drive(h,routes[4].slice(0,6));
+  assert.ok(!h.api.state().memory);
+  assert.doesNotMatch(h.Trial.eventsCSV(h.trial.read()),/photo_goal|photo_eligible/);
+});
+
+test('未开双锁重试短暂展示路线，点车收起，无动作不计步，手动重开不误触发',()=>{
+  const g=game();g.api.rescue(19);
+  g.click('gamePause');g.click('reset');assert.ok(!g.api.state().focus);
+  moonlight(g);g.click('retry');g.step(900);let s=g.api.state();
+  assert.equal(s.focus.key,s.grid[26]);assert.equal(s.focus.locks.length,2);
+  assert.equal(s.focus.ahead.length,2);assert.equal(s.moves,0);assert.equal(s.key,false);
+  assert.ok(g.ids.get('quickInfo').hidden);
+  g.tap(s.grid[24]);assert.equal(s.focus,null);assert.equal(s.moves,1);
+  assert.ok(!g.ids.get('quickInfo').hidden);
+  const a=g.api.trial().actions;
+  assert.equal(a.lock_retry,1);assert.equal(a.lock_guide,1);assert.equal(a.lock_preview,0);
+  g.click('gamePause');g.click('reset');moonlight(g);g.click('retry');g.step(1000);g.step(2400);
+  assert.ok(!g.api.state().focus);assert.equal(g.api.state().moves,0);
+  assert.equal(g.api.trial().actions.lock_guide,2);
+});
+
+test('月光渡口提示按局面变化，灰色三消与移出建议都可执行，不自动消耗',()=>{
+  const g=game();g.api.rescue(19);moonlight(g);g.click('hintRetry');g.step(1100);
+  const s=g.api.state();assert.ok(s.focus.auto);
+  moonlight(g,20);
+  assert.equal(s.moves,19);assert.equal(s.suggestion,s.grid[3]);assert.ok(!s.slotAdvice);
+  drive(g,[3,31,14]);assert.equal(s.moves,22);assert.equal(s.slots.length,6);
+  assert.ok(!s.suggestion);assert.match(s.slotAdvice,/当前明车凑不成三辆.*移出 3 辆/);
+  assert.ok(!s.used.pop);g.step(300);assert.equal(g.api.trial().actions.slot_help,1);
+  g.click('tool1');g.step(1000);assert.equal(s.buffer.length,3);assert.equal(s.slots.length,3);
+  assert.ok(!s.slotAdvice);assert.equal(s.used.pop,true);
+});
+
+test('临时区的蓝车可以直接三消，提示不能误判为无车，点后释放两个车位',()=>{
+  const g=game();g.api.rescue(2);drive(g,[9,4,14,20,15,0,1]);g.click('hintRetry');
+  const s=g.api.state();drive(g,[15,20,4,14]);g.click('tool1');drive(g,[0,9,24,7,23,5]);
+  assert.ok(s.suggestion&&s.buffer.includes(s.suggestion));
+  assert.equal(s.suggestion.color,1);assert.ok(!s.slotAdvice);
+  g.tap(s.suggestion);g.step(1500);assert.equal(s.slots.length,4);assert.equal(s.buffer.length,2);
+});
+
+test('v0.11 存档沿用棋盘、步数和相册，v0.12 继续游戏不清空进度',()=>{
+  const storage=new Storage(),previous={rescue:{15:{stars:3,swift:true,guests:['豆花','茉莉','阿福'],moves:24,chain:6},
+    20:{stars:3,swift:true,guests:['流星','月饼','晚安'],moves:26,chain:7}},stars:6,coins:83,
+    town:{area:0,built:[]},book:{arrivals:{晚安:'2026-11-30'},pets:{晚安:2},days:{},spent:0}};
+  storage.setItem('mlgc2_progress11',JSON.stringify(previous));
+  const g=game({storage});g.api.rescue(1);drive(g,routes[0]);const h=game({storage});
+  for(const n of [15,20])assert.deepEqual(JSON.parse(JSON.stringify(h.api.meta.rescue[n])),previous.rescue[n]);
+  assert.equal(h.api.meta.book.pets.晚安,2);assert.equal(h.api.meta.coins,103);
+  assert.equal(h.api.meta.stars,9);
+});
+
+test('第 19 站标准约战失败重开不附带钥匙指路、提示或主线事件',()=>{
+  const g=game();enterCode(g,'1190323');moonlight(g);
+  assert.equal(g.api.state().standard,true);assert.ok(!g.ids.has('hintRetry'));
+  g.click('retry');g.step(600);
+  assert.ok(!g.api.state().focus);assert.ok(!g.api.state().hints);
+  assert.equal(g.api.state().target,32);assert.ok(!g.ids.has('tool1'));
+  assert.doesNotMatch(g.Trial.eventsCSV(g.trial.read()),/lock_retry|lock_guide|slot_help/);
+});
+
+test('第 5 站结算返回小镇再回来，合影和提示事件不会重复',()=>{
+  const g=game();g.api.rescue(5);drive(g,routes[4]);
+  const before=g.api.trial().actions;
+  assert.equal(before.photo_goal,1);assert.equal(before.photo_unlocked,1);
+  g.click('tripTown');g.click('tBack');g.step(1000);
+  assert.ok(g.ids.has('tripNext'));
+  for(const name of ['photo_eligible','photo_goal','photo_unlocked','photo_preview'])
+    assert.equal(g.api.trial().actions[name],before[name]);
+});
+
+test('未绘制就结束的合影选择只记有机会，不误报实际曝光',()=>{
+  const g=game();g.api.rescue(5);drive(g,routes[4].slice(0,5));
+  trip(g,17);g.click('depart');g.step(1650);
+  assert.equal(g.api.trial().actions.photo_eligible,1);
+  assert.equal(g.api.trial().actions.photo_goal,0);
+  assert.equal(g.api.trial().actions.photo_preview,0);
+  assert.ok(g.api.state().receipt.partial);
 });
