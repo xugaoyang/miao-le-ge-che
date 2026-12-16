@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>喵了个车 · 等我一起走 v0.12</title>
+<title>喵了个车 · 海岛交响曲 · v0.13</title>
 <meta name="theme-color" content="#183d54">
 <style>
   :root{
@@ -187,6 +187,12 @@
   @media(max-height:520px){.dialog{padding:14px}.mask{padding:6px}.btn{padding:9px;font-size:14px}}
 
 
+  .coastHead{grid-column:1/-1;display:flex;justify-content:space-between;color:#22586a;font-size:14px;font-weight:900;padding-top:3px}
+  .coastHead span{font-size:12px;align-self:center;color:#147467}
+  .achievement{font-size:14px;line-height:1.5;color:#975013;font-weight:850;margin:3px 0}
+  .titleRow{display:block;padding:7px 10px;line-height:1.45}
+  .titleRow small{font-size:12px;font-weight:650;display:block;color:inherit}
+  .btn.titleRow:disabled{opacity:.8;box-shadow:none}
   .stops{display:grid;grid-template-columns:1fr 1fr;gap:9px 7px}
   .stop{cursor:pointer;display:flex;align-items:center;gap:7px;padding:10px 6px;background:#d9f4dd;color:#183752;text-align:left;font:inherit;border:2px solid #2c655b;border-radius:15px;box-shadow:0 3px 0 #9bcab5}
   .stop span{display:grid;place-items:center;border-radius:50%;width:29px;height:29px;font-weight:900;color:white;background:#24977d;font-size:13px}
@@ -245,6 +251,10 @@
   #village{width:100%;height:100%;display:block;aspect-ratio:360/456}
   .landscape button.actor{position:absolute;background:none;border:0;box-shadow:none;min-height:42px;height:14%;width:20%;transform:translate(-50%,-50%)}
   .actor:focus-visible{outline:3px dashed white;outline-offset:-5px}
+  #tNote{position:absolute;top:9px;left:50%;transform:translateX(-50%);background:#fff3cf;color:#914019;
+    border:1.5px solid #874629;border-radius:18px;font-size:13px;min-height:36px;padding:4px 10px}
+  #tNote[hidden]{display:none}
+  .notePaper{width:100%;display:block;border-radius:15px;border:2px solid #1e4754;background:#fff6d8}
   #tStars,#tMail{position:absolute;top:8px;border:1.5px solid #2b5969;border-radius:18px;background:#fffbed;box-shadow:0 2px 0 #14374842;font-size:13px;min-height:36px;padding:4px 12px}
   #tStars{left:12px;color:#884716}#tMail{right:12px;color:#126e68}
   #tStars[aria-pressed=true],#tMail[aria-pressed=true]{background:#ffe18a}
@@ -311,6 +321,15 @@
   #recordArt{width:min(100%,38vh)}.versus{font-size:14px;color:#116862;font-weight:700}
   @media(max-height:670px){.dialog:has(#tripHome) .memory canvas{width:auto;max-width:100%;max-height:18vh;margin:0 auto 3px}.dialog:has(#tripHome) .quiet{padding:5px 9px}}
 
+  .mixPanel{margin:12px 0 13px;padding:10px 12px 9px;background:#e4f4ee;border:1px solid #a9cdc4;border-radius:17px;color:#19425a}
+  .mixSwitches{display:flex;gap:8px}
+  .mixSwitches button{appearance:none;flex:1;min-height:44px;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:0;border-radius:13px;background:#fffdf4;color:#506578;border:1.5px solid #b0c3c2;padding:6px 1px}
+  .mixSwitches button[aria-pressed=true]{color:#fffef0;background:#08776c;border-color:#075b59;box-shadow:0 2px 0 #034e4c}
+  .mixPanel label{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0 0;font-weight:800;white-space:nowrap}
+  .mixPanel input{min-width:0;flex:1;accent-color:#05756e;cursor:pointer;touch-action:pan-y;height:38px}
+  .mixPanel strong{text-align:right;min-width:36px;color:#107063}
+  .mixPanel small{display:block;margin:0;color:#42606c;font-size:12px}
+  @media(max-height:650px){.dialog:has(#resume){padding:12px 13px}.dialog:has(#resume) .btn{margin-top:7px;padding:9px 5px;min-height:43px}.mixPanel{margin:7px 0;padding:7px 9px}.dialog:has(#resume) p{margin:5px 0}}
 </style>
 </head>
 <body>
@@ -327,7 +346,7 @@
 
 // 进入小镇或开局后记录。每局一个键，只改写当前局，避免覆盖其他标签页的历史。
 const Trial = (() => {
-  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.12-t1';
+  const prefix = 'mlgc_trial_v1:', identity = prefix + 'device', version = 'mlgc-0.13-t1';
   const placements = {revive:'复活', prop:'闯关道具', daily_prop:'挑战道具', double:'双倍金币'};
   const formats = {level:'闯关', daily:'挑战',rush:'冲刺',rescue:'救援',duel:'约战试玩',town:'小镇',errand:'委托'};
   const pad = n => String(n).padStart(2,'0');
@@ -514,7 +533,7 @@ const Trial = (() => {
     const ads = Object.fromEntries(Object.keys(placements).map(p=>[p,{offer:0,start:0,complete:0,cancel:0,grant:0}]));
     let inter=0, closed=0, shares=0,orders=0,grabs=0,rescued=0,chains=0,bestChain=0;
     let trips=0,allSaved=0,early=0,autoDepart=0,whistles=0,spared=0,swift=0;
-    const actions={town_view:0,town_build:0,town_pet:0,album_view:0,decision_shown:0,decision_continue:0,
+    const actions={bay_guide:0,clutch_clear:0,title_earned:0,postcard_new:0,postcard_read:0,town_view:0,town_build:0,town_pet:0,album_view:0,decision_shown:0,decision_continue:0,
       photo_eligible:0,photo_goal:0,lock_retry:0,lock_guide:0,slot_help:0,photo_unlocked:0,letter_open:0,town_recall:0,rescue_reunited:0,rescue_retry:0,guest_new:0,errand_start:0,errand_complete:0,lock_preview:0,lane_preview:0,unlock_before_full:0,loss_review:0,retry_after_fail:0,card_save:0,friend_start:0,friend_finish:0,invite_copy:0,photo_preview:0,safe_hint:0,return_preview:0,souvenir:0};
     const rush={starts:0,finished:0,best:0,ms:0};
     for(const r of snapshot.runs){
@@ -614,7 +633,9 @@ const Trial = (() => {
     for(const [label,count] of [['有猫通关',x.trips],['全员获救',x.allSaved],['主动发车',x.early],['槽满保底',x.autoDepart],['场内余车至少四辆',x.spared],['使用救援哨',x.whistles],['快救达成',x.swift]]){
       overview(label,count,'次');
     }
-    for(const [key,title] of Object.entries({town_view:'进入小镇',town_build:'建造',town_pet:'抚摸',album_view:'打开相册',
+    for(const [key,title] of Object.entries({
+      bay_guide:'双湾路线展示',clutch_clear:'最后一格三消',title_earned:'新称号',postcard_new:'收到明信片',postcard_read:'打开明信片',
+      town_view:'进入小镇',town_build:'建造',town_pet:'抚摸',album_view:'打开相册',
       photo_eligible:'可集齐合影',photo_goal:'合影目标显示',lock_retry:'双锁未开重试',lock_guide:'重试展示钥匙路线',slot_help:'最后一格替代建议',
       photo_unlocked:'首次解锁合影',letter_open:'来信开局',town_recall:'小镇补救开局',rescue_reunited:'补齐本站居民',
       decision_shown:'出现发车选择',decision_continue:'选择后继续操作',rescue_retry:'主动补救开局',guest_new:'新居民入住',
@@ -929,25 +950,278 @@ const PROVINCES = ['北京','天津','河北','山西','内蒙古','辽宁','吉
 
 // ---------- 音效 ----------
 let actx = null;
-function beep(freq, dur=0.08, type='sine', vol=0.08, delay=0){
-  if(!meta.sound) return;
-  try{
-    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    const t0 = actx.currentTime + delay;
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t0);
-    g.gain.setValueAtTime(vol, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur);
-  }catch(e){}
+// 《晴空湾的午后》 · 四地共用 16 小节主题。只保留当区的双声道循环，不需要音频文件或网络请求。
+const COASTS=[
+  {name:'晴空海湾',track:'晴空湾的午后',road:'#638593',rim:'#ffedbf'},
+  {name:'橘子码头',track:'轮渡切分音',road:'#527686',rim:'#ffad58'},
+  {name:'落日海岸',track:'晚风小夜曲',road:'#82687a',rim:'#ffd795'},
+  {name:'星空港湾',track:'给星星的信',road:'#485682',rim:'#b8cefc'}
+];
+function region(n){return Math.max(0,Math.min(3,Math.floor((n-1)/5)));}
+function currentCoast(){return S.trip?region(S.level):0;}
+// 首次合成拆到多个绘制帧中，换航区时丢弃未完成的旧编曲。
+function* score(ctx,zone=0){
+  const sr=22050, beat=60/[96,108,89,80][zone], size=Math.round(sr*64*beat);
+  const buf=ctx.createBuffer(2,size,sr),L=buf.getChannelData(0),R=buf.getChannelData(1);
+  const sin=Math.sin,exp=Math.exp,random=mulberry32(12097),bank={};
+  function instrument(name,note,length,shape){
+    const wave=new Float32Array(Math.floor(sr*length)),w=2*Math.PI*440*2**((note-69)/12);
+    for(let i=0;i<wave.length;i++){
+      const t=i/sr;
+      wave[i]=shape(w*t,t)*Math.min(1,i/52,(wave.length-i)/500);
+    }
+    bank[name]={wave,note};
+  }
+  yield;
+  instrument('keys',64,2.8,(p,t)=>Math.min(1,t*54)*exp(-1.86*t)*
+    (.67*sin(p+.96*exp(-6*t)*sin(2*p))+.25*sin(p*1.002)+.09*exp(-2*t)*sin(3*p)));
+  yield;
+  instrument('string',62,1.5,(p,t)=>exp(-3.95*t)*(.67*sin(p)+.22*sin(1.003*p)
+    +.35*exp(-2*t)*sin(2*p)+.21*exp(-7*t)*sin(3.002*p)+.11*exp(-14*t)*sin(5*p)));
+  yield;
+  instrument('wood',73,2.4,(p,t)=>exp(-2.88*t)*(.82*sin(p+.14*sin(t*28))
+    +.13*sin(2*p)+.25*exp(-8*t)*sin(3.994*p)+.1*exp(-20*t)*sin(6.16*p)));
+  yield;
+  instrument('bass',39,1.35,(p,t)=>Math.min(1,88*t)*exp(-2.7*t)*
+    (.69*sin(p)+.37*sin(2*p)+.15*sin(3*p)*exp(-2*t)));
+  yield;
+  instrument('kick',36,.24,(p,t)=>sin(352*t+5.1*(1-exp(-72*t)))*exp(-19*t));
+  let last=0;
+  yield;
+  instrument('brush',60,.122,(_,t)=>{
+    const r=random()-.5,d=r-last;last=r;
+    return d*exp(-34*t)*Math.min(1,163*t);
+  });
+  yield;
+  instrument('rim',60,.16,(_,t)=>(.58*sin(2560*t)+.36*sin(3943*t)+(random()-.5)*.71)*exp(-35*t));
+  // 循环起点保留上小节的余音。旋律轻微错拍，伴奏避开点击声的频段。
+  function add(kind,pos,midi,gain,pan=0,len=4){
+    const {wave,note}=bank[kind],rate=2**((midi-note)/12);
+    const start=Math.round(pos*beat*sr),end=Math.min(Math.floor((wave.length-1)/rate),Math.floor(len*sr));
+    const a=gain*Math.sqrt(1-pan),b=gain*Math.sqrt(1+pan);
+    let j=(start+size)%size;
+    for(let n=0;n<end;n++){
+      const z=n*rate,k=z|0;
+      const x=(wave[k]+(wave[k+1]-wave[k])*(z-k))*Math.min(1,(end-n)/720);
+      L[j]+=x*a; R[j]+=x*b;
+      if(++j===size)j=0;
+    }
+  }
+  const chords=[
+    [36,43,55,59,62,64],[35,43,55,59,62,67],[33,40,55,60,64,69],[40,47,55,59,62,67],
+    [41,36,53,57,60,64],[40,43,55,60,62,64],[38,45,53,57,60,64],[31,38,53,57,59,62],
+    [41,36,53,57,60,64],[43,38,55,59,62,65],[40,35,55,59,62,67],[33,40,55,60,64,69],
+    [38,45,53,57,60,64],[31,38,53,57,59,62],[36,43,55,59,62,64],[38,43,53,57,60,62]
+  ];
+  const tune=[
+    [76,79,81,,79,,76,72],[74,,,71,,74,,],[72,76,,79,76,,72,69],[71,,,67,,,,],
+    [69,,72,76,,79,76,],[74,72,,,67,,69,72],[74,,76,77,76,,72,],[71,,,74,,,,],
+    [81,,79,76,,72,76,],[74,,71,74,79,,,],[79,83,,79,76,,74,71],[72,,,69,,,,],
+    [69,72,74,,77,,76,],[74,,71,,67,69,71,],[72,,,,,67,64,],[65,,69,,71,,,74]
+  ];
+  function bar([root,fifth,...voicing],i){
+    const at=4*i;
+    // 前八小节木琴答句，后八小节拨弦接过旋律。
+    tune[i].forEach((note,j)=>{
+      const pick=i>=8&&i<14;
+      const t=at+j*.5+(j%2?.044:0)+.012;
+      const gain=(j%2?.066:.078)*(pick?1.17:1);
+      const lead=['wood','string','string','keys'][zone];
+      const voice=pick&&zone<2?(zone?'wood':'string'):lead;
+      add(voice,t,note,gain*(zone===1?1.14:zone===3?.91:1),.09,zone===3?2:1.38);
+      add(voice,t+.71,note,gain*.125,-.47,.82);
+      if(zone===2&&j%4===0)add('keys',t,note-12,.033,.24,1.6);
+      if(zone===3&&j===0)add('wood',t+2.51,note+12,.017,-.33,1.2);
+    });
+    for(let j=0;j<4;j++){
+      const note=voicing[j];
+      add('keys',at+.007*j,note,.023,-.22,2.3);
+      if(zone>=2){
+        // 晚霞的拨弦渐变为夜航的分解钢琴和弦。
+        add(zone===2?'string':'keys',at+.5+j*.5,note,.035,-.36,1.8);
+        if(zone===2)add('string',at+3+j*.034,note,.019,.32,.6);
+        continue;
+      }
+      for(const t of zone===1?[.55,1.55,2.55,3.55]:i%2?[.54,2.01,3.55]:[.54,1.55,2.55]){
+        if(i===15&&t>=2)continue;
+        add('string',at+t+.013*j,note,.021*(t>2?.76:1),-.38,.27);
+      }
+    }
+    add('bass',at,root,.093,0,1.03);
+    add('bass',at+(i%4===3?2.53:2),fifth,.078,0,.75);
+    if(i%2===1)add('bass',at+3.55,chords[(i+1)%16][0]+2,.045,0,.23);
+    if(zone===3)return;
+    if(zone===2){add('brush',at+2,54,.025);return;}
+    if(zone===1){
+      add('kick',at+1.55,34,.058);add('rim',at+2.55,64,.044,-.17);
+      if(i%2) add('brush',at+3.78,64,.035,-.25);
+    }
+    add('kick',at,36,.061);
+    if(i%4!==3)add('kick',at+2,36,.049);
+    for(const t of [1,3])add('rim',at+t+.016,60,.026,.32);
+    for(let j=0;j<8;j++){
+      if(i===15&&j>=6)continue;
+      add('brush',at+j*.5+(j%2?.045:0),58+random()*3,j%2?.023:.011,.4);
+    }
+  }
+  for(let i=0;i<chords.length;i++){
+    yield;bar(chords[i],i);
+  }
+  return buf;
 }
-function vibrate(ms){ try{ if(meta.sound && navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+// 右上角喇叭保留总静音。音乐和音效分轨，沿用设备原有的静音偏好。
+const mix=(()=>{
+  let song=null,player=null,bus=null,fx=null,started=0,offset=0,lastGain=-1,duck=0,away=false;
+  let songZone=-1,render=null,failed=false,tail=null;
+  const preset=store.get('mix13',null);
+  const settings={music:preset?.music!==false,effects:preset?.effects!==false,
+    level:Number.isFinite(preset?.level)?Math.max(5,Math.min(100,preset.level)):52};
+  function unlock(){
+    if(!meta.sound||document.hidden||away)return;
+    try{
+      if(!actx){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(!AC)return;
+        actx=new AC();
+        bus=actx.createGain();bus.gain.value=0;bus.connect(actx.destination);
+        fx=actx.createGain();fx.gain.value=+settings.effects;fx.connect(actx.destination);
+      }
+      if(actx.state==='suspended'||actx.state==='interrupted')actx.resume()?.catch(()=>{});
+    }catch{}
+  }
+  function stop(immediate=false){
+    if(!actx||!bus)return;
+    const t=actx.currentTime;
+    if(immediate){
+      bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(0,t);
+      fx.gain.cancelScheduledValues(t);fx.gain.setValueAtTime(0,t);
+      lastGain=-1;
+    }
+    if(!player)return;
+    offset=(offset+Math.max(0,t-started))%song.duration;
+    if(!immediate)bus.gain.setTargetAtTime(0,t,.038);
+    player.stop(t+(immediate?0:.16));
+    if(!immediate){
+      const fading=tail=player;
+      fading.onended=()=>{if(tail===fading)tail=null;};
+    }
+    player=null;lastGain=-1;
+  }
+  function sync(){
+    if(!actx||!bus||document.hidden||away)return;
+    if(!meta.sound||!settings.music||home||!S||S.over||!mask.hidden){if(player)stop();return;}
+    if(failed)return;
+    const zone=currentCoast();
+    if(zone!==songZone){
+      if(player)stop();
+      song=null;render=null;offset=0;songZone=zone;
+    }
+    if(!player){
+      try{
+        if(!song){
+          render??=score(actx,zone);
+          const start=performance.now();
+          do{
+            const part=render.next();
+            if(part.done){song=part.value;render=null;break;}
+          }while(performance.now()-start<5);
+          if(!song)return;
+        }
+        if(tail){tail.disconnect();tail=null;}
+        const source=actx.createBufferSource();
+        source.buffer=song;source.loop=true;
+        source.connect(bus);started=actx.currentTime;source.start(started,offset);
+        player=source;
+      }catch{render=null;failed=true;return;} // 内存受限的设备仍可使用音效和游戏。
+    }
+    const t=actx.currentTime;
+    const target=settings.level*.006*(t<duck ? .48 : S.slots.length>=S.cap-2 ? .67 : 1);
+    if(target!==lastGain){
+      bus.gain.setTargetAtTime(target,t,lastGain<0?.20:target<lastGain?.026:.27);
+      lastGain=target;
+    }
+  }
+  function apply(){
+    store.set('mix13',settings);
+    if(meta.sound)unlock();
+    if(fx)fx.gain.setTargetAtTime(meta.sound&&settings.effects?1:0,actx.currentTime,.008);
+    if(!meta.sound)stop(true);else sync();
+  }
+  function hide(){away=true;stop(true);}
+  function back(){
+    if(document.hidden)return;
+    away=false;
+    if(actx&&meta.sound)unlock();
+    if(fx)fx.gain.setValueAtTime(meta.sound&&settings.effects?1:0,actx.currentTime);
+    sync();
+  }
+  function panel(){
+    const m=$('#musicSwitch'),e=$('#effectsSwitch'),v=$('#musicVol'),read=$('#musicNumber');
+    function draw(){
+      for(const [el,key,title] of [[m,'music','背景音乐'],[e,'effects','游戏音效']]){
+        const on=meta.sound&&settings[key];
+        el.setAttribute('aria-pressed',String(on));el.textContent=title+(on?' · 开':' · 关');
+      }
+      read.textContent=settings.level+'%';v.value=settings.level;
+    }
+    function change(key){
+      if(!meta.sound){
+        meta.sound=true;settings.music=false;settings.effects=false;
+        save();
+      }
+      settings[key]=!settings[key];
+      if(!settings.music&&!settings.effects){meta.sound=false;save();}
+      apply();draw();
+      if(key==='effects'&&settings.effects)beep(660,.16,'triangle',.05);
+    }
+    m.onclick=()=>change('music');e.onclick=()=>change('effects');
+    v.oninput=()=>{
+      settings.level=Number(v.value);
+      if(!meta.sound){meta.sound=true;settings.effects=false;save();}
+      settings.music=true;apply();draw();
+    };
+    draw();
+  }
+  function master(){
+    meta.sound=!meta.sound;
+    if(meta.sound&&!settings.music&&!settings.effects)settings.music=settings.effects=true;
+    save();apply();if(meta.sound)beep(620);
+  }
+  document.addEventListener('pointerup',unlock,true);
+  document.addEventListener('click',unlock,true);
+  document.addEventListener('keydown',unlock,true);
+  document.addEventListener('visibilitychange',()=>document.hidden?hide():back());
+  window.addEventListener('pagehide',hide);window.addEventListener('pageshow',back);
+  return {sync,stop,master,panel,settings,
+    effects:()=>meta.sound&&settings.effects&&!document.hidden&&!away,
+    output(){return fx;},
+    dip(){if(actx&&this.effects())duck=actx.currentTime+.39;}
+  };
+})();
+function beep(freq, dur=.08, type='sine', vol=.08, delay=0){
+  if(!mix.effects()||!actx||!mix.output())return;
+  try{
+    const t0=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t0);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.004);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    o.connect(g);g.connect(mix.output());o.start(t0);o.stop(t0+dur);
+  }catch{}
+}
+function vibrate(ms){ try{ if(mix.effects() && navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 const sfx = {
   go(){ beep(520,.07,'triangle'); beep(780,.07,'triangle',.08,.05); },
-  bonk(){ beep(110,.16,'square',.07); beep(70,.12,'square',.05,.04); vibrate(40); },
-  clear(combo){ const b = 660 * Math.pow(1.12, Math.min(combo,6)); [0,1,2].forEach(i => beep(b*Math.pow(1.26,i),.1,'triangle',.07,i*.06)); vibrate(15); },
-  horn(){ beep(392,.12,'square',.04); beep(392,.12,'square',.04,.16); },
-  heart(){ beep(70,.09,'sine',.18); beep(62,.09,'sine',.14,.14); },
+  bonk(){ beep(156,.16,'triangle',.068); beep(98,.12,'triangle',.06,.04); vibrate(40); },
+  clear(combo){
+    mix.dip();
+    const notes=combo>=5?[523,659,784,1047,1319,1568]:combo>=3?[659,784,988,1319]:combo===2?[587,740,880,1175]:[523,659,784];
+    notes.forEach((f,i)=>beep(f,.18,'triangle',.064,i*.052));
+    if(combo>=3)[392,523,659].forEach(f=>beep(f,.39,'sine',.026,.1));
+    if(combo>=5)[784,988,1047].forEach((f,i)=>beep(f,.23,'sine',.03,.33+i*.044));
+    vibrate(15);
+  },
+  horn(){ beep(392,.12,'triangle',.052); beep(493.88,.13,'triangle',.048,.15); },
+  heart(){ beep(147,.14,'sine',.091); beep(123,.14,'sine',.075,.165); },
   win(){ [523,659,784,1046].forEach((f,i) => beep(f,.15,'triangle',.08,i*.11)); },
   lose(){ [400,300,200].forEach((f,i) => beep(f,.18,'sawtooth',.04,i*.13)); },
 };
@@ -1263,7 +1537,7 @@ function updateLanes(){
   }
   for(const lane of S.lanes){
     if(lane.safe||S.cars.some(c=>c.state==='grid'&&c.fy===lane.row))continue;
-    lane.safe=true;lane.at=performance.now();
+    lane.safe=true;lane.at=performance.now();mix.dip();
     const y=L.by+(lane.row+.5)*L.cell;
     burst(31,y,'#ffce35',14);
     trial.mark(S.job?'errand_board':'cat_rescue',lane.name);
@@ -1335,7 +1609,51 @@ function beginMove(c,auto){
     beep(490*Math.pow(2,Math.min(14,S.train)/12),.12,'triangle',.075);
   }
 }
+// 旧存档只追认能从全救步数、三星与入住记录核实的成就。
+const TITLES=[
+  ['clutch','极限司机','一局两次在最后一格三消并过关'],
+  ['guard','猫咪守护者','一局接齐本站所有小猫'],
+  ['combo','连消大师','连续三消 5 组并过关，每组间隔短于 3 秒'],
+  ['gold','金牌调度员','第 15、19 或 20 站无道具、无复活全救'],
+  ['port','海港收藏家','接齐海港的 33 只小猫']
+];
+function earnedTitles(){
+  const ids=new Set(meta.book.badges||[]);
+  if(TRIPS.some((t,i)=>t.pets.length&&meta.rescue[i+1]?.moves>0))ids.add('guard');
+  if([15,19,20].some(i=>meta.rescue[i]?.stars===3&&meta.rescue[i]?.moves>0))ids.add('gold');
+  if(residents().length===crewTotal)ids.add('port');
+  return ids;
+}
+function wearing(){
+  const id=meta.book.title;
+  return TITLES.find(t=>t[0]===id&&earnedTitles().has(id))?.[1]||'';
+}
+function settleTitles(before){
+  const ids=earnedTitles();
+  if(S.closeCalls>=2)ids.add('clutch');
+  if(S.peakCombo>=5)ids.add('combo');
+  const fresh=TITLES.filter(([id])=>!before.has(id)&&ids.has(id));
+  meta.book.badges=[...ids];
+  if(fresh.length&&meta.book.title===undefined)meta.book.title=fresh[0][0];
+  S.receipt.titles=fresh.map(t=>t[1]);
+  for(const [id] of fresh)trial.mark('title_earned',id);
+  trial.mark('peak_combo',String(S.peakCombo));
+}
+function showTitles(back=showMore){
+  const earned=earnedTitles(),active=wearing();
+  openDialog(`<div class="eyebrow">海岛交响曲 · 主线救援</div><h2>我的称号　${earned.size} / 5</h2>
+    <p class="mini">点亮后可佩戴在成绩卡上，再点一次可摘下。</p>
+    ${TITLES.map(([id,title,rule])=>`<button id="badge-${id}" class="btn titleRow ${title===active?'primary':'ghost'}"
+      aria-pressed="${title===active}" ${earned.has(id)?'':'disabled'}>${title}${title===active?'　✓ 已佩戴':earned.has(id)?'　佩戴':'　待解锁'}<small>${rule}</small></button>`).join('')}
+    <button id="titlesBack" class="btn ghost">返回</button>`);
+  for(const [id,title] of TITLES)if(earned.has(id))$('#badge-'+id).onclick=()=>{
+    meta.book.title=title===active?'':id;
+    save();showTitles(back);
+  };
+  $('#titlesBack').onclick=back;
+}
 function recordTrip(){
+  const oldTitles=earnedTitles();
   const n=S.level,stars=levelStars(),before=meta.rescue[n];
   const gain=Math.max(0,stars-(before?.stars||0));
   const bonus=before?0:(S.cfg.boss?60:20);
@@ -1357,6 +1675,7 @@ function recordTrip(){
   // 只在最后一名搭档首次入住时解锁，不因重玩或从小镇返回重复计数。
   const photo=POSTCARDS.findIndex(g=>newcomers.some(p=>g.includes(p[1]))&&groupMembers(g).every(knows));
   S.receipt={gain,bonus,stars,guests,partial,left,swift,extra,newcomers,photo,firstSwift:swift&&!best.swift};
+  settleTitles(oldTitles);
   if(photo>=0)trial.mark('photo_unlocked',POSTCARDS[photo][0]);
   const missing=missingGuests(n);
   if(missing.length)trial.mark('rescue_missing',missing.map(p=>p[1]).join('、'));
@@ -1431,6 +1750,7 @@ function showTripWin(){
     <div class="resResult"><b>手动 ${S.moves} 步</b><b>最长 ${S.longest} 辆连发</b></div>
     <div class="swift ${r.firstSwift?'award':''}">${status}</div>
     <div class="receipt">${bonus?'首通 金币 +'+bonus+'　':''}${gain?'星星 +'+gain:'本站最高 '+meta.rescue[n].stars+' 星'}${extra?'　建设星 +'+extra:''}</div>
+    ${r.titles.length?`<div class="achievement">新称号 · ${r.titles.join('、')}</div>`:''}
     ${btn(primary)}
     ${rescueAgain?'<small>从本站开头再来，已入住的小猫会保留</small>':''}
     <div class="tripActions">${Object.keys(actions).filter(id=>id!==primary&&actions[id]).map(btn).join('')}</div>
@@ -1484,13 +1804,14 @@ function showMap(page){
     const n=i+1+part*10,r=meta.rescue[n],available=!!r||n<=next;
     const missing=t.pets.length-savedGuests(n).length;
     const sub=r?('★'.repeat(r.stars)+(r.swift?' · 快救':missing?' · 待救 '+missing:r.moves?' · '+r.moves+' 步':' · 已通关')):available?'出发':('第 '+(n-1)+' 站后解锁');
-    return `<button class="stop ${next===n?'here':''}" id="stop${n}" ${available?'':'disabled'}>
+    const chapter=i%5===0?`<div class="coastHead">${COASTS[region(n)].name}<span>♫ ${COASTS[region(n)].track}</span></div>`:'';
+    return `${chapter}<button class="stop ${next===n?'here':''}" id="stop${n}" ${available?'':'disabled'}>
       <span>${String(n).padStart(2,'0')}</span><div><b>${t.name}</b><small>${sub}</small></div></button>`;
   }).join('');
   openDialog(`<div class="eyebrow">海岛奇遇　·　救援地图</div><h2>${crew.length} / ${crewTotal} 只猫咪到家</h2>
     <p class="mini">快救章 ${TRIPS.filter((_,i)=>meta.rescue[i+1]?.swift).length} / ${TRIPS.filter(t=>t.pets.length).length}　·　全救时场内至少保留 4 辆车</p>
-    <div class="mapTabs"><button id="day" aria-pressed="${!part}">晴空湾 · 01–10</button>
-    <button id="dusk" aria-pressed="${!!part}">星光港 · 11–20</button></div>
+    <div class="mapTabs"><button id="day" aria-pressed="${!part}">晴空与橘港 · 01–10</button>
+    <button id="dusk" aria-pressed="${!!part}">落日与星空 · 11–20</button></div>
     <div class="stops">${rows}</div>
     <p class="mini">${next>TRIPS.length?'全线通车！重玩可补星、接回落单的小猫。':'多猫站救到一只可提前发车，救齐有机会拿三星。'}</p>
     <button class="btn ghost" id="mapHome">返回海港</button>`);
@@ -1511,7 +1832,7 @@ function parseCode(code){
 }
 function inviteFriend(preset=''){
   const valid=typeof preset==='string'&&parseCode(preset);
-  openDialog(`<div class="eyebrow">等我一起走 · 好友同关</div><h2>${valid?'第 '+valid.n+' 站 · '+TRIPS[valid.n-1].name:'好友用了几步？'}</h2>
+  openDialog(`<div class="eyebrow">海岛交响曲 · 好友同关</div><h2>${valid?'第 '+valid.n+' 站 · '+TRIPS[valid.n-1].name:'好友用了几步？'}</h2>
     <p>输入 7 位标准码或 6 位旧码<br>所有车站均可独立试玩，不改主线</p>
     <input id="friendCode" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="好友挑战码" aria-label="好友挑战码">
     <p id="inviteHint" role="status">七格 · 无道具无复活 · 保留彩虹爪和救援哨<br>旧码仅供练习，成绩由好友自行分享。</p>
@@ -1554,12 +1875,14 @@ function showRecord(){
     <p class="mini" id="cardTip">${code?'本地成绩 · 好友可输入挑战码独立试玩':'自由救援纪念卡 · 不参与标准步数比较'}</p>
     ${code?'<button class="btn ghost" id="copyInvite">复制邀请和挑战码</button>':''}
     <button id="saveRecord" class="btn primary">保存图片</button>
+    <button class="quiet" id="chooseTitle">称号 · ${wearing()||'选择佩戴'}</button>
     <button id="cardBack" class="btn ghost">返回结算</button>`);
   const cv=$('#recordArt');
   onCanvas(cv,3,()=>{
     box(0,0,300,370,0,gradient(0,370,'#165576','#062f4e'));
     for(let j=0;j<9;j++)star(j*38,12+j%2*14,3,'#c7f0ef77',null,0,4);
-    label('喵了个车   /   第 '+n+' 站 · '+S.trip.name,150,28,14,'#fff3bf');
+    label('喵了个车  /  第 '+n+' 站 · '+S.trip.name,150,wearing()?16:28,13,'#fff3bf');
+    if(wearing())label('★ '+wearing()+' ★',150,34,13,'#ffce69');
     label(code?(crew.length?'你能更快接齐吗？':'你能更快清场吗？'):'自由救援纪念卡',150,57,22,milk);
     ctx.save();rr(12,79,276,135,11);ctx.clip();
     group(12,79,276/360,0,()=>{
@@ -1607,6 +1930,7 @@ function showRecord(){
     trial.mark('card_save',String(n));
     $('#cardTip').textContent='如浏览器未下载，可截屏分享。'+(code?'挑战码 '+code:'');
   };
+  $('#chooseTitle').onclick=()=>showTitles(showRecord);
   $('#cardBack').onclick=showTripWin;
 }
 
@@ -1616,6 +1940,7 @@ function showMore(){
     <button class="btn ghost" id="hDaily">经典日赛 · ${meta.daily.cleared?'已通关':'第 '+meta.daily.stage+' / 2 关'}</button>
     <button class="btn ghost" id="hFriend">好友同关 · 输入挑战码</button>
     <button class="btn ghost" id="hGarage">巴士车库 · 换配色</button>
+    <button class="btn ghost" id="hTitles">我的称号 · ${wearing()||earnedTitles().size+' / 5'}</button>
     <button class="btn ghost" id="hWard">车辆装扮</button>
     <button class="btn ghost" id="hDex">猫咪图鉴</button>
     <button class="btn ghost" id="hRank">每日排行 · 示例</button>
@@ -1625,6 +1950,7 @@ function showMore(){
   $('#hDaily').onclick=startDaily;
   $('#hFriend').onclick=inviteFriend;
   $('#hGarage').onclick=()=>showGarage(showMore);
+  $('#hTitles').onclick=()=>showTitles();
   $('#hWard').onclick=()=>showWardrobe(showMore);
   $('#hDex').onclick=()=>showDex(showMore);
   $('#hRank').onclick=()=>showRanking(showMore);
@@ -1834,12 +2160,28 @@ function glimpse(){
   if(press?.preview)return press.route;
   if(S.focus&&performance.now()<S.focus.until)return S.focus;
 }
+// 只读遍历。每辆车至多展开一次，双向车已能驶出时不再追踪另一边。
+function laneRoute(l,auto=false){
+  const lit=new Set(laneCars(l)),support=new Set(),exits=new Set(),seen=new Set();
+  const key=S.cars.find(c=>c.key&&c.state==='grid');
+  function visit(c){
+    if(!c||seen.has(c))return;
+    seen.add(c);
+    if(!lit.has(c))support.add(c);
+    if(locked(c)){visit(key);return;}
+    const next=blockerOf(c).car;
+    if(!next){exits.add(c);return;}
+    visit(next);
+    if(c.dual)visit(rayFor(c,(c.dir+2)%4).car);
+  }
+  lit.forEach(visit);
+  return {lit,support,exits,lane:l,auto,until:performance.now()+(auto?3100:2500)};
+}
 function inspectLane(i){
   const l=S.lanes[i];
   if(l.safe)return toast(l.name+'已经上车啦');
   trial.touch();
-  const cars=laneCars(l);
-  S.focus={lit:new Set(cars),until:performance.now()+1700,lane:l};
+  S.focus=laneRoute(l);
   trial.mark('lane_preview',l.name);
 }
 function startPreview(p){
@@ -1855,7 +2197,10 @@ function clearRetryGuide(){
 }
 function drawSpotlight(view){
   if(!view)return;
-  if(view.auto&&!view.shown&&mask.hidden&&!document.hidden){
+  if(view.lane&&view.auto&&!view.shown&&mask.hidden&&!document.hidden){
+    view.shown=true;trial.mark('bay_guide',view.lane.name);
+  }
+  if(view.auto&&view.key&&!view.shown&&mask.hidden&&!document.hidden){
     view.shown=true;trial.mark('lock_guide',String(view.ahead.length));
   }
   const {key,locks,ahead,lit}=view;
@@ -1864,7 +2209,16 @@ function drawSpotlight(view){
     box(p.x-w/2,p.y-h/2,w,h,10,null,navy,4);
     box(p.x-w/2,p.y-h/2,w,h,10,null,color,2.7);
   };
-  if(!key){for(const c of lit)mark(c,'#fff093');return;}
+  if(!key){
+    for(const c of lit)mark(c,'#ffdc53');
+    for(const c of view.support||[])mark(c,'#64f7ed');
+    for(const c of view.exits||[]){
+      const a=homeOf(c),x=a.x-L.cell*.31,y=a.y-L.cell*.31;
+      dot(x,y,L.cell*.17,'#057364',milk,1.65);
+      line([[x-3,y],[x-1,y+2.5],[x+3.5,y-2.5]],milk,2);
+    }
+    return;
+  }
   const badge=c=>{const a=homeOf(c);return [a.x+L.cell*.31,a.y-L.cell*.31];};
   for(const c of locks){
     const a=badge(c),b=badge(key),join=[a,[a[0],b[1]],b];
@@ -1912,7 +2266,15 @@ function tripHeader(y,k){
   }
   if(!n||S.level===1)return;
   const view=glimpse(),cy=L.actionY;
-  if(S.hints&&!go&&!view?.key){
+  if(view?.lane&&!go&&S.level>1&&!S.hints){
+    label(view.lane.name+'前方 '+view.lit.size+' 辆 · 绿勾能出车',125,cy,13,navy,900,'center',milk,3,202);
+    if(!view.auto&&!S.job){
+      box(252,cy-12*k,118,24*k,12,'#fff6cf');
+      label('快救章 · 查看',311,cy,12);
+    }else if(view.auto)label('先看下方两列',308,cy,13,navy,900,'center',milk,3);
+    return;
+  }
+  if(S.hints&&!go&&!view?.key&&!view?.auto){
     if((S.buffer.length||S.buses.length)&&S.slotAdvice){
       box(15,cy-15*k,360,30*k,13,navy);
       label(S.slotAdvice+' · 关闭提示',195,cy,13,milk,900,'center',null,0,344);
@@ -2017,7 +2379,7 @@ function memoryStrip(now){
 function tripHint(){
   const view=glimpse();
   if(view?.key)return '实线标记挡路车，虚线连接红锁';
-  if(view?.lane)return view.lane.name+'前面还挡 '+view.lit.size+' 辆车';
+  if(view?.lane)return '黄框是目标 · 青框挡路 · 绿勾能出车，留意空格';
   if(S.pickup)return '选一辆亮起的黄道车，直接吊到临时区';
   if(S.aim)return '点槽位里的车，抓走同色三辆';
   if(S.over)return '';
@@ -2028,6 +2390,7 @@ function tripHint(){
     const count=S.cars.filter(c=>c.state==='grid'&&c.fy===next.row).length;
     return S.slots.length>=S.cap-2?'槽满会自动发车，先凑同色再救'+next.name:next.name+'前面还有 '+count+' 辆 · '+(S.challenge?'全救后查看步数':S.revives||S.assisted?'再接一只，一起回家':'全部接齐可得三星');
   }
+  if(S.level===9&&!S.moves&&!S.challenge)return '点布丁看挡路车，留意下方两条出口';
   if(S.level===1)return S.grid[0]?'点左上角橘车，试试三连发':'只移开黄道上的车，泡芙就能上车';
   if(S.slots.length===S.cap-1&&S.cars.some(c=>c.bolt&&c.state==='grid'&&!blockerOf(c).car))return '仅剩一格，闪电车暂停，先凑三消';
   if(S.slots.length>=S.cap-2)return '还剩 '+(S.cap-S.slots.length)+' 格，先凑三辆同色';
@@ -2078,27 +2441,83 @@ function convoyBanner(now){
     for(const s of [-1,1])star(s*91,s*13,11,'#ffdd4d',navy,2,4);
   });
 }
-function duskBackdrop(now){
-  if(lowMotion)now=1650;
-  const y=L.by+L.bh*.59;
-  box(0,0,W,H,0,gradient(0,H,'#83b8ff','#afbaf7','#ffc1aa','#ffdd9d','#ffeac4'));
-  const R=mulberry32(882);
-  for(let i=0;i<30;i++){
-    const x=R()*W,a=R()*y;
-    star(x,a,1.6+R()*2+Math.sin(now/590+i)*.9,'#fff9dc',null,0,4);
-  }
-  dot(346,y-42,39,'#ffefbd87');dot(346,y-42,29,'#fff6cb');
-  cloud(4,y-55,.78,'#ffeadb');cloud(357,y-21,.88,'#ffeadd');
-  path([[0,y-24],[53,y-58,89,y-2],[281,y-15],[349,y-38,390,y-12],[390,y+5],[0,y+5]],'#a88ab4');
-  box(0,y,W,H-y,0,gradient(y,H,'#7e99c6','#739ddd','#a3d5ee','#ffdbb6'));
-  for(let i=0;i<36;i++){
-    const x=R()*W,t=y+4+R()*(L.trayY-y);const drift=Math.sin(i+now/930)*5;
-    line([[x+drift,t],[x+drift+6+R()*22,t]],i%3?'#d7ecff77':'#ffe7b699',2);
-  }
-  harborLight(19,y+6,.7,now,1);
-  lighthouse(19,y+6,.7);
+function windmill(x,y,t){
+  group(x,y,.77,0,()=>{
+    path([[-13,0],[-6,-57],[5,-57],[13,0],[]],'#ffe3ae','#955660',2);
+    box(-4,-15,8,15,4,'#ac5856');
+    for(let i=0;i<4;i++)group(0,-55,1,t/6500+i*Math.PI/2,()=>{
+      path([[0,0],[0,-33],[8,-33],[5,-10],[]],'#fff4cd','#985260',1.85);
+      line([[1,-24],[7,-24]],'#d88464',1.6);
+    });
+    dot(0,-55,5,'#ffad44','#985260',2);
+  });
 }
-
+function ferry(x,y,k){
+  group(x,y,k,0,()=>{
+    box(-21,-24,28,16,3,milk,navy,2);box(-18,-32,7,8,1,'#ff8c38',navy,2);
+    for(let j=0;j<3;j++)box(-17+8*j,-21,5,6,1,'#51bacc');
+    path([[-30,-12],[30,-12],[19,0],[-24,0],[]],'#ff8144',navy,2);
+    line([[-38,1],[26,1]],'#fffae1',3);
+    dot(12,-7,2,milk);
+  });
+}
+// 航区地标留在停车场外侧，窄屏也给提示行留出浅色天空。
+function coastBackdrop(zone,now){
+  const t=lowMotion?2050:now,k=L.k,y=L.by+L.bh*.45,top=L.actionY+19*k;
+  const night=zone===3,dock=zone===1;
+  const sky=night?['#a7c3ff','#494d99','#7968b9']:dock?['#ffdf99','#ffcb84','#ffedc6']:['#ffd1ab','#ff998c','#ffd174'];
+  box(0,0,W,y+2,0,gradient(top,y,...sky));
+  box(0,y,W,H-y,0,gradient(y,H,...(night?['#303a75','#4e71ad','#a8b9e7','#fbebcf']:
+    dock?['#1b91ab','#63c8cb','#b6e5ce','#fff0cd']:['#bf7186','#ea8c85','#ffcb99','#fff0ce'])));
+  const R=mulberry32(873);
+  for(let i=0;i<46;i++){
+    const x=R()*W,h=y+5+R()*(L.trayY-y),u=x+Math.sin(i+t/930)*5;
+    line([[u,h],[u+8+R()*22,h]],i%3?'#d7ecff77':'#ffe7b699',2);
+  }
+  if(dock){
+    cloud(12,top+46,.78,'#fff8dd');cloud(377,top+85,.68,'#fff8dd');
+    for(const dir of [1,-1])group(dir===1?0:W,y,1,0,()=>{
+      ctx.scale(dir,1);
+      line([[10,0],[10,-112],[52,-112]],'#a35145',7);
+      line([[10,-129],[52,-112],[10,-80]],'#a35145',2);
+      line([[27,-110],[27,-62]],'#a35145',1.5);
+      for(let i=0;i<3;i++){
+        const h=-17-i*18,x=i===2?10:1;
+        box(x,h,36,17,2,['#e66a38','#ffd651','#46bba9'][i],navy,1.6);
+        for(let j=1;j<6;j++)line([[x+6*j,h+3],[x+6*j,h+13]],'#fff6dc99',1.4);
+      }
+      line([[0,0],[62,0]],navy,4);
+    });
+    ferry(18+5*Math.sin(t/2400),y+56+Math.sin(t/530)*2,.63);
+    ferry(371,y+99+Math.cos(t/600)*2,.53);
+  }else if(!night){
+    dot(373,y-49,40,'#fff6b673');dot(373,y-49,25,'#fff2bb');
+    cloud(353,y-25,.72,'#ffdbb3');
+    path([[0,y-18],[53,y-48,89,y-2],[281,y-15],[349,y-38,390,y-10],[390,y+5],[0,y+5]],'#985f79');
+    windmill(16,y-8,t);
+    for(const x of [10,W-10]){
+      line([[x,y+6],[x,y+119]],'#945864',1.6);
+      for(let j=0;j<5;j++){
+        const cy=y+14+j*26;
+        dot(x,cy,10,'#ffe99754');dot(x,cy,4,'#fff4a2','#ac624c',1.1);
+      }
+    }
+  }else{
+    for(let i=0;i<36;i++)star(R()*W,top+R()*(y-top),1.7+R()*2+Math.sin(t/610+i)*.8,'#fff9dc',null,0,4);
+    const u=(t%5400)/1350;
+    if(u<1){
+      const x=W-95*u,h=top+9+64*u;
+      line([[x+29,h-19],[x,h]],'#fff3c4ac',2);star(x,h,4,'#fffce2',null,0,4);
+    }
+    dot(368,y-68,33,'#ffefbd42');dot(368,y-68,19,'#fff6cb');dot(375,y-74,16,'#6660ae');
+    harborLight(17,y+6,.64,t,1);lighthouse(17,y+6,.64);
+    for(let i=0;i<20;i++){
+      const x=(i%2?W:0)+(i%2?-1:1)*(13+Math.sin(t/1070+i)*10);
+      const h=y+14+R()*(L.trayY-y-46)+Math.cos(i+t/850)*7;
+      dot(x,h,4,'#ffe89043');dot(x,h,1.5+Math.sin(t/380+i)*.65,'#fff794');
+    }
+  }
+}
 
 // ---------- 状态 ----------
 let S = null;
@@ -2118,6 +2537,7 @@ function prepareBoard(level, mode){
   S.trip=cfg.trip;S.waitSince=performance.now();
   S.pickup=false;S.ready=false;S.whistled=false;S.trails=[];S.departure='';
   S.lanes=(cfg.trip?.pets||[]).map(([row,name,color])=>({row,name,color,safe:false}));
+  S.peakCombo=0;S.closeCalls=0;
   S.key=false;S.moves=0;S.train=0;S.longest=1;S.rolling=false;S.comboUntil=0;
   S.cars = cars.map((c,i) => {
     const car = {dual:c.dual,key:c.key,lock:c.lock,bolt:c.bolt,mist:c.mist,id:i,color:c.color, dir:c.dir, len:c.len, cells:c.cells.slice(), fx:c.x, fy:c.y,
@@ -2155,11 +2575,14 @@ function newGame(level, mode='level',job=null,challenge=null){
     S.standard=challenge.standard;
   }
   trial.start(challenge?'duel':mode,level,job?.date||(mode==='daily'?today():''));
-  trial.mark('edition','rescue-0.12');
+  trial.mark('edition','rescue-0.13');
   if(job){
     const passenger=S.lanes[0];
     passenger.name=job.guest;passenger.color=job.color;
     trial.mark('errand_start',job.from);
+  }
+  if(mode==='rescue'&&level===9&&!challenge&&(!meta.rescue[9]||missingGuests(9).some(p=>p[1]==='布丁'))){
+    S.focus=laneRoute(S.lanes[1],true);
   }
   if(mode==='level'){
     if(!meta.gift){
@@ -2655,7 +3078,7 @@ function logo(x,y,k,t){
     group(0,62,1,.046,()=>{
       for(const s of [-1,1])path([[s*58,-11],[s*102,-8],[s*93,4],[s*103,16],[s*63,14],[]],'#ef6147',navy,2.4);
       box(-77,-17,154,34,10,'#fa7851',navy,2.7);
-      label('等我一起走',0,-1,17,'#fffcee',900,'center','#a73b2c',1.2);
+      label('海岛交响曲',0,-1,17,'#fffcee',900,'center','#a73b2c',1.2);
       for(const side of [-1,1])paw(side*57,0,.49,'#fff4b7',side*.2);
     });
   });
@@ -2821,9 +3244,9 @@ function drawCar(c,now){
 }
 function drawBoard(){
   const {bx,by,bw,bh,cell}=L;
-  const road=S.cfg.boss?'#697997':'#638593';
+  const coast=S.trip&&COASTS[currentCoast()],road=coast?coast.road:S.cfg.boss?'#697997':'#638593';
   box(bx-9,by-5,bw+18,bh+18,19,'#48828b',navy,2.6);
-  box(bx-9,by-10,bw+18,bh+18,19,'#ffedbf',navy,2.6);
+  box(bx-9,by-10,bw+18,bh+18,19,coast?coast.rim:'#ffedbf',navy,2.6);
   box(bx-3,by-4,bw+6,bh+6,14,road,navy,1.9);
   for(let r=0;r<S.cfg.rows;r++)for(let c=0;c<S.cfg.cols;c++){
     const x=bx+c*cell,y=by+r*cell;
@@ -2834,10 +3257,18 @@ function drawBoard(){
   for(let i=0;i<2;i++)for(let j=0;j<2;j++)dot(i?bx+bw:bx,j?by+bh:by,2.1,'#fff6d9',navy,1);
 }
 function drawBackdrop(now){
-  if(S.trip&&S.level>10)return duskBackdrop(now);
+  if(lowMotion)now=2050;
+  if(S.trip&&currentCoast())return coastBackdrop(currentCoast(),now);
   const {k}=L, th=appliedTheme;
   box(0,0,W,H,0,gradient(0,H,'#7ce0fa','#bcf0df',th===THEMES[6]?'#a3aeda':th.bg2,'#fff2cc'));
   cloud(21,99*k,.69,'#f7ffeed0');cloud(370,82*k,.86,'#f7ffeed0');
+  if(S.trip){
+    palm(9,L.by+95,.48,.37,true);
+    for(let i=0;i<3;i++){
+      const x=346+i*16+Math.sin(now/2000)*8,y=L.by+25-i%2*16;
+      line([[x-7,y-4],[x-2,y-5,x,y],[x+3,y-5,x+7,y-4]],'#387994',2.2);
+    }
+  }
   for(let i=0;i<7;i++){
     const y=136+i*77+Math.sin(now/950+i)*3;
     for(const x of [0,390])line([[x-22,y],[x-13,y-6,x-4,y],[x+6,y+6,x+16,y]],'#ffffff79',3.7);
@@ -2852,6 +3283,16 @@ function drawBackdrop(now){
   }
 }
 function station(n){return ['贝壳港','椰风路','珊瑚湾','帆船街','灯塔山','浪花桥','薄荷岛','礁石滩','日落坡','星光码头'][(n-1)%10];}
+function drawCoastSign(){
+  if(!S.trip||!S.lanes.length)return;
+  const top=S.level===1?106*L.k:L.actionY+L.departH*.5;
+  const gap=L.by-10-top;
+  if(gap<29)return;
+  const cy=top+gap*.5,zone=currentCoast();
+  line([[102,cy],[132,cy],[137,cy-3],[144,cy+2],[149,cy]],'#fffce3',1.7);
+  line([[241,cy],[246,cy+2],[253,cy-3],[258,cy],[288,cy]],'#fffce3',1.7);
+  label(COASTS[zone].name,195,cy,15,['#146d78','#994416','#993e53','#433779'][zone],900,'center',milk,3.5);
+}
 function drawHeader(now){
   const {k}=L,t=31*k,y=81*k,rush=S.mode==='rush',daily=S.mode==='daily',p=remaining();
   bubble(34,t,'pause');bubble(357,t,'sound');
@@ -2918,7 +3359,7 @@ function drawTray(now){
     box(a.x-bufH*.55,bufY-2,b.x-a.x+bufH*1.1,bufH+4,10,'#fffde8bd','#60938c',1.4);
     for(let i=0;i<BUFFER_CAP;i++)dot(bufCenter(i).x,bufY+bufH/2,2,'#91b7ae');
   }else if(!S.buses.length){
-    if(S.trip&&(S.suggestion||memoryStrip(now)))return;
+    if(S.trip&&(S.suggestion||(!glimpse()&&memoryStrip(now))))return;
     const msg=S.trip?tripHint():S.aim?'点任意一辆车，抓齐同色三辆':danger?'还剩 '+(S.cap-count)+' 格，先消一组！':
       S.mode==='daily'?'今日挑战 · 长按小车预览路线':
       S.charge===2?'彩虹爪已就绪，点下方爪印选颜色':
@@ -3027,6 +3468,10 @@ function finishTrio(trio,order,grab=false){
   callBus(trio,grab?230:310,S.combo);
   const bus=S.buses.at(-1);
   bus.lastSlot=!!S.trip&&!grab&&order.length===S.cap;
+  if(S.trip){
+    S.peakCombo=Math.max(S.peakCombo,S.combo);
+    if(bus.lastSlot){S.closeCalls++;trial.mark('clutch_clear',String(S.closeCalls));}
+  }
   if(S.mode==='rush'){
     const r=race;
     r.combo=r.chain>0?Math.min(5,r.combo+1):1;r.chain=3500;
@@ -3142,9 +3587,9 @@ function rushIntro(){
 }
 function rules(back){
   if(home||S.trip){
-    openDialog(`<div class="eyebrow">等我一起走 · v0.12</div><h2>帮小猫赶上巴士</h2>
+    openDialog(`<div class="eyebrow">海岛交响曲 · v0.13</div><h2>帮小猫赶上巴士</h2>
       <div class="guide"><b>01　给小猫让路</b><br>黄道空了，小猫就能上车。多猫站救到一只即可先送它回家。看相机标志找合影搭档，槽满也会自动护送。救齐才能冲三星。全救时场内还剩至少四辆车即得快救章。第六站是清场奖励站。<br><br>
-      <b>02　看箭头出车</b><br>点猫头像看车道，长按红锁查看钥匙和挡路车。三辆同色消除。最后一格凑齐三辆也安全。带提示重试时，若没有明车能直接三消，会提示其他可用操作。双箭头可点一端或轻划选方向，长巴占两格，入槽只算一辆。钥匙车开锁，问号车出口通畅时显色。<br><br>
+      <b>02　看箭头出车</b><br>点猫头像看车道。黄框是目标，青框是挡路车，绿勾表示出口畅通，仍要留意槽位。长按红锁查看钥匙和挡路车。三辆同色消除。最后一格凑齐三辆也安全。带提示重试时，若没有明车能直接三消，会提示其他可用操作。双箭头可点一端或轻划选方向，长巴占两格，入槽只算一辆。钥匙车开锁，问号车出口通畅时显色。<br><br>
       <b>03　六连发赢救援哨</b><br>闪电车会跟车，最后一格只在能三消时跟随。一次连发六辆后，点上方救援哨再点黄道车，可隔空移至临时区。<br><br>
       <b>04　彩虹爪</b><br>三消两次且槽内有至少四辆车时，点彩虹爪再点槽内的车。哨和爪每局各限一次，不降星，锁车和雾车不可选。主线四种道具各免费一次，使用后最多两星，复活后一星。按住退车可预览落点，退车保留乘客和已开的锁。标准挑战固定七格，禁用四种道具和复活。<br><br><b>05　猫咪小镇</b><br>新居民 +1 建设星，首次快救 +3，完成每日委托 +2。点猫摸一摸，点路牌查看造价，再确认建造。今日来信累计七天有七份礼物，中断不清零。</div>
       <button class="btn primary" id="gotIt">知道了</button>`);
@@ -3161,11 +3606,17 @@ function rules(back){
 function pauseGame(){
   if(S.over||home)return;
   press=null;
-  openDialog(`<div class="eyebrow">${S.mode==='rush'?'限时冲刺':S.mode==='daily'?'每日挑战':S.trip?'猫咪救援队':'海岛快线'}</div><h2>靠站休息</h2>
+  openDialog(`<div class="eyebrow">${S.mode==='rush'?'限时冲刺':S.mode==='daily'?'每日挑战':S.trip?COASTS[currentCoast()].name+' · 第 '+S.level+' 站':'海岛快线'}</div><h2>靠站休息</h2>
     <p>${S.mode==='rush'?'剩余 '+Math.ceil(race.left/1000)+' 秒 · '+race.score+' 分':S.lanes.length?'黄道上还有 '+stillBlocking()+' 辆车':'还要送走 '+remaining()+' 辆车'}<br>重开或返回海港会结束本局</p>
+    <div class="mixPanel">
+      <div class="mixSwitches"><button id="musicSwitch"></button><button id="effectsSwitch"></button></div>
+      <label for="musicVol"><span>音乐音量</span><input id="musicVol" type="range" min="5" max="100" step="1"><strong id="musicNumber"></strong></label>
+      <small>《${COASTS[currentCoast()].track}》 · 继续游戏后播放</small>
+    </div>
     <button class="btn primary" id="resume">继续游戏</button><button class="btn ghost" id="how">玩法说明</button>
     ${S.hints?'<button class="btn ghost" id="pauseHints">关闭最后一格提示</button>':''}
     <button class="btn ghost" id="reset">重新开始</button><button class="btn ghost" id="leave">返回海港</button>`);
+  mix.panel();
   $('#resume').onclick=closeDialog;$('#how').onclick=()=>rules(pauseGame);
   if($('#pauseHints'))$('#pauseHints').onclick=()=>{setHints(false);closeDialog();};
   $('#reset').onclick=()=>{if(S.mode==='rush'){trial.leave('restart');closeDialog();beginRush();}else restartCurrent();};
@@ -3245,9 +3696,34 @@ function insertSlot(c){
 }
 
 // 猫咪巴士：开进来 → 3 只猫上车 → 开走
+// 画在车辆与操作区后方，连消时只保留最新一组。
+function encore(now){
+  if(!S.trip||!S.rally||lowMotion)return;
+  const {at,x,y,combo}=S.rally,t=(now-at)/750;
+  if(t<0||t>=1||combo<2)return;
+  const colors=['#ff7463','#ffd548','#79edb7','#6fc6ff','#e4afff'];
+  ctx.save();ctx.globalAlpha=1-t*t;
+  for(const dir of [-1,1]){
+    const end=dir===1?W-31:31,dx=(end-x)*Math.min(1,t*2.1);
+    for(let i=0;i<5;i++){
+      const h=y+i*3-5;
+      line([[x,h],[x+dx*.5,h-74*t-16,x+dx,h-12]],colors[i],3.2);
+    }
+    if(combo>=3&&t>.23){
+      const u=(t-.23)/.77;
+      for(let j=0;j<(combo>=5?10:6);j++){
+        const a=j*2.4,r=(18+j%4*11)*Math.sqrt(u);
+        const px=end+Math.cos(a)*r,py=y-19-r*Math.sin(a)-45*u+34*u*u;
+        if(j%2)star(px,py,6,colors[j%5],milk,1,4);
+        else{dot(px,py,9,milk,navy,1);paw(px,py,.55,colors[j%5],a);}
+      }
+    }
+  }
+  ctx.restore();
+}
 function rideSeconds(bus,now){
   const t=(now-bus.start)/1000;
-  if(!bus.lastSlot||lowMotion||t<.15||t>=.8)return t;
+  if((!bus.lastSlot&&!(S.trip&&bus.combo>=5))||lowMotion||t<.15||t>=.8)return t;
   // 最后一格三消时，特写减速后在离站前追上原节奏。
   return t<.45?.15+(t-.15)*.55:.315+(t-.45)*(.485/.35);
 }
@@ -3425,7 +3901,7 @@ function showInterstitial(next){
   $('#isClose').onclick = () => { trial.mark('inter_close'); closeDialog(); next(); };
 }
 function openDialog(html){
-  stopClock();
+  stopClock();mix.stop();
   $('#pad').hidden=true;
   trial.setModal(true);
   village=null;dialog.classList.remove('reviewing');dialog.classList.remove('town-panel');
@@ -3942,19 +4418,24 @@ function landButton(id,title,x,y){
   return `<button class="actor" aria-label="${title}" id="${id}" style="left:${x/3.6}%;top:${y/4.56}%"></button>`;
 }
 function showTown(back=showHome,focus=''){
-  trial.start('town',1,today());trial.mark('edition','rescue-0.12');
+  trial.start('town',1,today());trial.mark('edition','rescue-0.13');
   trial.mark('town_view',home?'home':S.job?'errand':S.trip?'rescue':'classic');
   const people=friends(),who=people.find(p=>p.name===focus)||people.find(p=>missingGuests(p.station).length)||people.at(-1);
   const recall=who&&missingGuests(who.station).length;
   const panel=!who||recall?'hello':focus&&townNext()&&townFunds()>=townNext().cost?'construction':'mission';
-  renderTown({back,area:Math.min(2,meta.town.area),who,petAt:-5000,panel});
+  renderTown({back,area:Math.min(2,meta.town.area),who,petAt:-5000,panel,helloAt:performance.now()});
 }
 function townLine(v,msg){
   const p=v.who,missing=p&&missingGuests(p.station);
   $('#tName').textContent=p?p.name+' · '+TRAITS[p.trait][0]:'第一位居民';
   const text=p?TRAITS[p.trait][1]:'去第一站接泡芙回家吧！';
   $('#tTalk').textContent=missing?.length?'给'+missing.map(q=>q[1]).join('、')+'留着座呢，去接它吧！':msg||text;
-  $('#tPet').textContent=p?'摸一摸':'出发接泡芙';
+  const care=p&&meta.book.care?.[p.name];
+  const streak=care&&(care.last===today()||care.last===yesterdayOf(today()))?care.streak:0;
+  $('#tPet').textContent=p?'摸一摸'+(streak?' · '+streak+' 天':''):'出发接泡芙';
+  const note=$('#tNote');
+  note.hidden=!care?.note;
+  if(!note.hidden)note.textContent=v.fresh===p?'新明信片':'明信片';
   $('#recall').hidden=!missing?.length;
   if(missing?.length)$('#recall').textContent='回第 '+p.station+' 站';
 }
@@ -3964,19 +4445,61 @@ function panel(v,key){
   $('#tMail').setAttribute('aria-pressed',key==='mission');
   $('#tStars').setAttribute('aria-pressed',key==='construction');
 }
+// 每只猫只保留最近一张手写卡；小镇的摸摸记录和每日委托分别计数。
+function careFor(p){
+  const date=today(),all=meta.book.care??={},c=all[p.name]??={streak:0};
+  if(c.last===date)return;
+  c.streak=c.last===yesterdayOf(date)?c.streak+1:1;
+  c.last=date;
+  if(!c.note||c.streak%3===0){
+    c.note={day:date,days:c.streak};
+    trial.mark('postcard_new',p.name);
+    return true;
+  }
+}
+function showNote(v){
+  const p=v.who,n=meta.book.care?.[p?.name]?.note;
+  if(!n)return;
+  v.fresh=null;trial.mark('postcard_read',p.name);
+  const line1=n.days>1?'连续 '+n.days+' 天都等到你啦。':'还记得来接我的那一天吗？';
+  const line2=TRAITS[p.trait][n.days>1?3:1];
+  openDialog(`<div class="eyebrow">猫咪小镇 · 第 ${p.station} 站</div><h2>${p.name}的明信片</h2>
+    <canvas class="notePaper" id="noteArt" width="720" height="620" aria-label="${line1}${line2}"></canvas>
+    <p class="mini">连续三天摸摸同一只猫，收下新明信片。</p>
+    <button class="btn primary" id="noteBack">回到小镇</button>`);
+  onCanvas($('#noteArt'),2,()=>{
+    townSky(0,v.night,2);
+    box(0,115,360,45,0,'#ffe6a5');coach(161,89,.72,1050);
+    passenger(p.name,p.color,260,114,1.06,'happy',-.1);
+    box(0,156,360,154,0,'#fff6d8');
+    for(let j=0;j<3;j++)line([[22,200+j*37],[338,200+j*37]],'#dfc7a0',1);
+    for(let j=0;j<18;j++)line([[j*20,159],[j*20+8,159]],j%2?'#ed7155':'#5c9bab',5);
+    group(24,190,1,-.021,()=>{
+      ctx.fillStyle=navy;ctx.textAlign='left';ctx.textBaseline='middle';
+      ctx.font='bold 18px "Kaiti SC", KaiTi, STKaiti, '+fontStack;
+      ctx.fillText(line1,0,0,306);ctx.fillText(line2,0,37,306);ctx.fillText('—— '+p.name,207,74,95);
+    });
+    label(n.day,74,287,13,'#865638');paw(318,282,.93,'#e49460',.32);
+  });
+  $('#noteBack').onclick=()=>renderTown(v);
+}
 function pet(v,p){
   if(!p){startRescue(1,'town');return;}
   v.who=p;v.petAt=performance.now();
   if(p.name!=='泡芙')meta.book.seat=p.name;
   const count=meta.book.pets[p.name]=(meta.book.pets[p.name]||0)+1;
+  if(careFor(p))v.fresh=p;
+  v.dance=meta.book.care[p.name].streak>=3;
   save();trial.mark('town_pet',p.name);
   const special=Object.keys(meta.book.days).length>=4&&count%3===1;
-  const text=special?'今天给你留了靠窗的位置！':TRAITS[p.trait][1+count%3];
+  const text=v.dance?'一起跳支小猫舞吧！':special?'今天给你留了靠窗的位置！':TRAITS[p.trait][1+count%3];
   const friend=POSTCARDS.find(g=>g.includes(p.name)&&groupMembers(g).every(knows));
   const pal=friend&&groupMembers(friend).find(other=>other!==p);
-  v.pal=pal;
-  panel(v,'hello');townLine(v,pal&&!special&&count%2?'和'+pal.name+'约好再去拍「'+friend[0]+'」啦！':text);
-  beep(620,.13,'sine');beep(920,.15,'sine',.06,.08);
+  v.pal=pal||v.actors.find(q=>q!==p&&q.trait===p.trait);
+  panel(v,'hello');townLine(v,pal&&!v.dance&&!special&&count%2?'和'+pal.name+'约好再去拍「'+friend[0]+'」啦！':text);
+  const tone=[523,392,440,659,587,494,784][p.trait];
+  beep(tone,.15,'sine');beep(tone*1.5,.18,'sine',.06,.08);
+  if(v.dance||p.trait===6)beep(tone*2,.22,'triangle',.05,.2);
   paintTown(v.petAt);
 }
 function onMission(v,job){
@@ -3993,6 +4516,11 @@ function renderTown(v,msg){
   const others=people.filter(p=>p!==who);
   const offset=others.length?(area*5)%others.length:0;
   v.actors=who?[who,...others.slice(offset),...others.slice(0,offset)].slice(0,6):[];
+  if(who){
+    const group=POSTCARDS.find(g=>g.includes(who.name)&&groupMembers(g).every(knows));
+    const buddy=group&&groupMembers(group).find(q=>q!==who);
+    if(buddy&&!v.actors.includes(buddy))v.actors[v.actors.length-1]=buddy;
+  }
   // 小鱼铺优先留给泡芙，屋檐下的阴凉处留给贪睡的团子。
   const places=WALKS[area].slice();
   v.walks=v.actors.map(p=>{
@@ -4019,6 +4547,7 @@ function renderTown(v,msg){
     </div>
     <div class="landscape"><canvas id="village" width="900" height="1140" aria-label="${districts[area]}全景"></canvas>
       <button id="tStars" aria-label="可用建设星 ${funds}，查看建造">★ ${funds} 建造</button>
+      <button id="tNote" hidden>明信片</button>
       <button id="tMail">${done?'来信 ✓':'今日来信'}</button>
       ${area===0&&built>=2?landButton('fishShop','小鱼铺，带一袋鱼干上车',301,178):''}
       ${item?landButton('lot','查看'+item.name+'造价',lx,ly-26):''}
@@ -4037,7 +4566,7 @@ function renderTown(v,msg){
         <span>${!job?'接回第一只猫咪后开启':done?'已完成 '+days+' 天 · 明天再来':`接${job.guest}上车 · +2 星`}</span>
         ${job?`<small>${stamp}</small>`:''}</div></div>
         <button id="tJob" ${done?'disabled':''}>${!job?'去救援':done?'今天已完成':'出发接'+job.guest}</button></div>
-      <div class="townTip">轻点猫咪互动　·　点路牌建造　·　累计天数不会清零</div>
+      <div class="townTip">摸摸小猫收明信片　·　连续三天有特别动作</div>
     </div>`);
   dialog.classList.add('town-panel');
   village=v;v.canvas=$('#village');v.date=today();v.hour=hour;
@@ -4048,6 +4577,7 @@ function renderTown(v,msg){
     meta.book.light=cycle[(cycle.indexOf(meta.book.light)+1)%cycle.length];
     save();renderTown(v);
   };
+  $('#tNote').onclick=()=>showNote(v);
   $('#tPet').onclick=()=>pet(v,v.who);
   $('#recall').onclick=()=>{
     if(!v.who||!missingGuests(v.who.station).length)return;
@@ -4097,7 +4627,7 @@ function showAlbum(v,page=0){
     portraits();
     $('#meet').onclick=()=>{
       if(!ready)return startRescue(open?p.station:nextStop(),'album');
-      v.who=p;v.panel='hello';renderTown(v);
+      v.who=p;v.pal=null;v.petAt=-5000;v.helloAt=performance.now();v.panel='hello';renderTown(v);
     };
     $('#albumReturn').onclick=()=>showAlbum(v,page);
   });
@@ -4128,16 +4658,17 @@ function onCanvas(cv,scale,draw){
   try{ctx.setTransform(scale,0,0,scale,0,0);ctx.lineCap='round';ctx.lineJoin='round';draw();}
   finally{ctx.restore();ctx=prev;}
 }
-function guestCat(p,x,y,k,t,petting){
+function guestCat(p,x,y,k,t,petting,rest=false,dance=false){
   const fur=['#ffab41','#a6c9f9','#fff3d8','#75d3ba','#b6a0f2','#ffda60','#fffdf4'][p.color];
-  const side=Math.cos(t*.8)>.1?1:-1,sleep=p.trait===1&&!petting;
+  const side=Math.cos(t*.8)>.1?1:-1,sleep=(rest||p.trait===1)&&!petting;
   const walk=!sleep&&!petting&&!lowMotion;
   const step=walk?Math.sin(t*9)*Math.cos(t*.83):0;
-  const hop=petting?Math.abs(Math.sin(t*10))*6:Math.abs(step)*1.8;
+  const hop=petting?Math.abs(Math.sin(t*10))*(dance?14:3+p.trait):Math.abs(step)*1.8;
   const mood=petting?'happy':sleep||Math.cos(t*1.5)<-.99?'blink':p.trait===2?'worried':'';
   group(x,y,k,0,()=>{
     oval(0,1,23,5,'#23586c3b');
-    group(0,-hop,1,0,()=>{
+    group(0,-hop,1,dance?Math.sin(t*9)*.3:0,()=>{
+      if(dance)for(const side of [-1,1])star(side*25,-36+5*Math.cos(t*9),5,'#ffdc42',milk,1.4,4);
       const tail=[[side*10,-7],[side*26,-5,side*18,-18,side*26,-17+Math.sin(t*3)*5]];
       line(tail,ink,8);line(tail,fur,4.2);
       oval(0,-9,14,12,fur,ink,2);
@@ -4151,18 +4682,18 @@ function guestCat(p,x,y,k,t,petting){
         dot(10,-39,2,'#ffde67',navy,1);
       }
       if(sleep)label('z Z',20,-44,12,navy,900,'center',milk,3);
-      if(p.trait===3&&!petting)group(26+Math.cos(t)*4,-40+Math.sin(t*1.6)*6,1,-.55,()=>{
+      if(p.trait===3&&!petting&&!sleep)group(26+Math.cos(t)*4,-40+Math.sin(t*1.6)*6,1,-.55,()=>{
         for(const a of [-1,1])oval(a*3,0,2.7+Math.sin(t*10)*.9,4,'#fff3ae','#a87435',1);
       });
-      if(p.trait===0&&!petting){
+      if(p.trait===0&&!petting&&!sleep){
         group(2,-13+Math.cos(t*5),.85,-.2,()=>{
           oval(-2,0,9,4.3,'#6ed7de',ink,1.8);
           path([[6,0],[12,-4],[12,4],[]],'#69ccd6',ink,1.6);
           dot(-6,-1,1.3,ink);
         });
       }
-      if(p.trait===6&&!petting)label('♪',22,-42+Math.sin(t*3)*3,16,navy,900,'center',milk,2.4);
-      if(p.trait===4&&!petting)group(17,-8,.9,t,()=>{
+      if(p.trait===6&&!petting&&!sleep)label('♪',22,-42+Math.sin(t*3)*3,16,navy,900,'center',milk,2.4);
+      if(p.trait===4&&!petting&&!sleep)group(17,-8,.9,t,()=>{
         dot(0,0,9,'#ff8596',navy,1.8);line([[-8,-4],[8,4]],milk,1.6);line([[-8,0],[5,6]],milk,1.6);
       });
       if(petting)path([[-1,-50],[-19,-61,-7,-68,0,-62],[7,-68,18,-60,-1,-50]],'#ff597a',milk,1.6);
@@ -4417,14 +4948,26 @@ function paintTown(now){
     for(const [i,p] of v.actors.entries()){
       const active=v.who===p,phase=t+i*8;
       const [cx,cy]=v.walks[i];
-      const x=cx+Math.sin(phase*.83)*(p.trait===1?2:11),y=cy+3*Math.cos(phase);
-      const play=active&&now-v.petAt<1500;
-      guestCat(p,x,y,1.08,phase,play);
-      if(p===v.pal&&now-v.petAt<1500&&!active){
+      const excited=now-v.petAt<1500,play=active&&excited,pal=p===v.pal&&excited&&!active;
+      const rest=night&&(p.trait===1||i%2===0)&&!play&&!pal;
+      const age=now-v.helloAt;
+      const greet=active&&!rest&&!lowMotion&&age<2400&&v.petAt<0?Math.sin(Math.PI*age/2400):0;
+      const lean=pal&&!lowMotion?Math.sin(Math.PI*(now-v.petAt)/1500):0;
+      const x=cx+(rest?0:Math.sin(phase*.83)*(p.trait===1?2:8))+
+        greet*(180-cx)*.14+lean*Math.sign(v.walks[v.actors.indexOf(v.who)][0]-cx)*12;
+      const y=cy+(rest?0:3*Math.cos(phase))+greet*Math.min(28,431-cy);
+      const hit=$('#actor'+i);
+      // 命中区域跟随迎接和跳舞，避免每帧写入亚像素样式。
+      const pos=Math.round(x)+','+Math.round(y);
+      if(hit.dataset.pos!==pos){
+        hit.dataset.pos=pos;hit.style.left=Math.round(x)/3.6+'%';hit.style.top=(Math.round(y)-15)/4.56+'%';
+      }
+      guestCat(p,x,y,1.08+.14*greet,phase,play||pal,rest,play&&v.dance);
+      if(pal){
         const h=y-60-(lowMotion?0:Math.sin(phase*5)*4);
         dot(x,h,12,milk,ink,1.4);paw(x,h,.61,'#f6756b');
       }
-      if(!play&&!area&&v.built>=2&&p.name==='泡芙'&&Math.cos(t*.85)>.56){
+      if(!play&&!pal&&!rest&&!area&&v.built>=2&&p.name==='泡芙'&&Math.cos(t*.85)>.56){
         box(x-126,y-24,90,23,12,milk,navy,1.35);
         label(meta.book.fish?'上车吃鱼干！':'点点小鱼铺！',x-81,y-13,12);
       }
@@ -4857,14 +5400,16 @@ function installControls(){
     b.onclick=()=>{
       if(!mask.hidden||!home&&(S.over||S.rolling&&id!=='gamePause'&&id!=='gameAudio'))return;
       if(race){tickRush();if(!race.left){finishRush();return;}}
-      if(!home&&!['gamePause','gameAudio'].includes(id))clearRetryGuide();
+      if(!home&&!['gamePause','gameAudio'].includes(id)){
+        clearRetryGuide();S.focus=null;
+      }
       press=null;fn();
     };
     pad.appendChild(b);
     if(id==='tool0'&&S.trip)bindReturnPreview(b,S);
 
   }
-  function sound(){meta.sound=!meta.sound;save();beep(620);}
+  function sound(){mix.master();}
   if(home){
     const {k,start,second,top,nav}=homeLayout();
     area('hRescue',nextStop()===1?'出发接泡芙':nextStop()>TRIPS.length?'查看救援地图':'继续救援',27,start-3,336,68*k+7,()=>{
@@ -4887,7 +5432,7 @@ function installControls(){
     const {k,foot}=L;
     if(S.lanes.length){
       if(S.hasConvoy)area('whistle','救援哨，六连发可用',233,10*k,98,41*k,whistle);
-      if(S.lanes.length>1)S.lanes.forEach((l,i)=>area('lane'+i,'查看'+l.name+'的车道',18+i*354/S.lanes.length,58*k,354/S.lanes.length,46*k,()=>inspectLane(i)));
+      S.lanes.forEach((l,i)=>area('lane'+i,'查看'+l.name+'的车道',18+i*354/S.lanes.length,58*k,354/S.lanes.length,46*k,()=>inspectLane(i)));
       if(S.lanes.length>1)area('depart','先送已上车的猫回家',234,L.departTop,136,L.departH,()=>{
         if(!canDepart())return toast('先救出一只猫，再点这里发车');
         depart();
@@ -5052,6 +5597,7 @@ function drawLemon(now){
 const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 let last = performance.now(),lastHome=-100,lastDialog=-100;
 function frame(now){
+  mix.sync();
   // 弹窗遮住棋盘时降低重绘频率，保留背景动画。
   if(!mask.hidden && !drawOnly){
     if(now-lastDialog<100){requestAnimationFrame(frame);return;}
@@ -5081,13 +5627,13 @@ function frame(now){
         sfx.clear(bus.combo);
         burst(cx, bd.y, PALETTE[bus.color]);
         if(S.trip){
-          S.rally={at:now,combo:bus.combo,last:bus.lastSlot};
-          if(bus.lastSlot)beep(1175,.22,'sine',.055,.18);
+          S.rally={x:cx,y:bd.y,at:now,combo:bus.combo,last:bus.lastSlot};
+          if(bus.lastSlot){beep(1175,.22,'sine',.05,.18);beep(784,.45,'sine',.053,.31);}
           else if(bus.combo>=3)beep(bus.combo>=5?1568:1319,.17,'sine',.05,.2);
         }
         if(!lowMotion&&(!S.trip||bus.lastSlot||bus.combo>=3))S.stamp={x:cx,y:bd.y,at:now,last:bus.lastSlot};
         if(S.trip)S.floats=S.floats.filter(f=>!f.caption);
-        floatText(Math.max(83,Math.min(W-83,cx)),bd.y-bd.h*.64,bus.lastSlot?'最后一格，得救啦！':bus.caption,'#f3553e',17);
+        floatText(Math.max(83,Math.min(W-83,cx)),bd.y-bd.h*.64,bus.lastSlot?'最后一格，得救啦！':S.trip&&bus.combo>=5?'全车欢呼 ×'+bus.combo:bus.caption,'#f3553e',17);
         if(S.trip)S.floats.at(-1).caption=true;
       }
       bus.done = t > 1.25;
@@ -5129,15 +5675,23 @@ function frame(now){
     for(const f of S.floats){ f.life -= dt; f.y -= 40*dt; }
     S.floats = S.floats.filter(f => f.life > 0);
 
-    // 危险心跳
-    if(S.slots.length >= S.cap - 2 && !S.over && mask.hidden && now - S.lastBeat > 900){ S.lastBeat = now; sfx.heart(); }
+    // 只在进入新风险档时提醒。临近满槽保留红框，停下来思考时不反复催促。
+    if(mask.hidden&&!S.over&&!S.rolling){
+      const free=S.cap-S.slots.length;
+      if(free<=2&&free<(S.prevFree??S.cap)&&now-S.lastBeat>460){
+        S.lastBeat=now;sfx.heart();
+      }
+      S.prevFree=free;
+    }
 
     // 绘制
     ctx.clearRect(0,0,W,H);
-    if(S.focus?.auto&&now>=S.focus.until)clearRetryGuide();
+    if(S.focus&&now>=S.focus.until){
+      if(S.focus.auto)clearRetryGuide();else S.focus=null;
+    }
     S.suggestion=safeMatch();
     S.slotAdvice=lastSlotAdvice();
-    drawBackdrop(now);drawHeader(now);
+    drawBackdrop(now);drawCoastSign();drawHeader(now);
     drawTray(now);drawTools(now);
     ctx.save();
     if(S.flashAt&&!lowMotion&&now-S.flashAt<180)ctx.translate(Math.sin((now-S.flashAt)*.12)*1.8,0);
@@ -5145,12 +5699,18 @@ function frame(now){
     const gridCars = S.cars.filter(c => c.state==='grid');
     const view=glimpse();
     for(const c of gridCars){
-      ctx.globalAlpha=view&&!view.lit.has(c) ? .34 : 1;
+      ctx.globalAlpha=view&&!view.lit.has(c)&&!view.support?.has(c) ? .34 : 1;
       drawCar(c,now);
     }
     ctx.restore();
     drawSpotlight(view);
     if(!view&&press?.preview&&press.car.state==='grid')drawPreview(press.car);
+    if(S.trip&&!lowMotion&&S.rally?.combo>=5){
+      const u=(now-S.rally.at)/440;
+      if(u>=0&&u<1){ctx.save();ctx.globalAlpha=.18*Math.sin(u*Math.PI);
+        box(L.bx,L.by,L.bw,L.bh,10,navy);ctx.restore();}
+    }
+    encore(now);
     drawHand(now);drawRays(now);
     if(S.mode==="level" && !S.aim)drawLemon(now);
     const rest = S.cars.filter(c => c.state==='slot' || c.state==='buffer' || c.state==='die');
