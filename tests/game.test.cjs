@@ -95,7 +95,7 @@ test('槽满与终败分开统计，模拟广告取消、后台、完播、复�
   assert.deepEqual({...ads.revive},{offer:3,start:2,complete:1,cancel:1,grant:1});
   g.click('hMore');g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
   const [raw,report]=await Promise.all(g.blobs.map(b=>b.text()));
-  assert.match(raw,/mlgc-0\.12-t1/);
+  assert.match(raw,/mlgc-0\.13-t1/);
   assert.match(raw,/"ad_complete","revive","\d+","1",""\r\n/);
   assert.match(report,/"真实收益","未接入"/);
   assert.match(report,/"转化率","33\.3","%","1","3"/);
@@ -265,6 +265,7 @@ test('从首页逐站通关，无道具、无复活、无彩虹爪。33 只猫�
   assert.equal(g.api.meta.level,1);
   const x=g.api.trial();
   assert.equal(x.bestChain,15);assert.equal(x.rescued,33);
+  assert.ok(g.api.meta.book.badges.includes('port'));
   assert.equal(x.total.won,20);assert.equal(x.total.full,0);
   assert.equal(x.levels.filter(r=>r.mode==='rescue').length,20);
   g.click('mapHome');g.click('hTown');
@@ -272,7 +273,7 @@ test('从首页逐站通关，无道具、无复活、无彩虹爪。33 只猫�
   g.click('tBack');g.click('hMore');g.click('hTrial');g.click('trialRaw');g.click('trialSummary');
   const [raw,summary]=await Promise.all(g.blobs.map(b=>b.text()));
   for(const name of ['cat_rescue','unlock','convoy','first_move','trip_moves','trip_first'])assert.match(raw,new RegExp(name));
-  assert.match(raw,/"edition","rescue-0\.12"/);assert.match(summary,/"救援 10","通过率","100"/);
+  assert.match(raw,/"edition","rescue-0\.13"/);assert.match(summary,/"救援 10","通过率","100"/);
   assert.match(summary,/"最长连锁","15"/);assert.match(summary,/"猫咪上车次数","33"/);
   assert.match(summary,/"快救达成","19"/);assert.equal(x.allSaved,19);
   const back=game({storage:g.storage});
@@ -986,7 +987,7 @@ test('临时区的蓝车可以直接三消，提示不能误判为无车，点�
   g.tap(s.suggestion);g.step(1500);assert.equal(s.slots.length,4);assert.equal(s.buffer.length,2);
 });
 
-test('v0.11 存档沿用棋盘、步数和相册，v0.12 继续游戏不清空进度',()=>{
+test('v0.11 存档沿用棋盘、步数和相册，v0.13 继续游戏不清空进度',()=>{
   const storage=new Storage(),previous={rescue:{15:{stars:3,swift:true,guests:['豆花','茉莉','阿福'],moves:24,chain:6},
     20:{stars:3,swift:true,guests:['流星','月饼','晚安'],moves:26,chain:7}},stars:6,coins:83,
     town:{area:0,built:[]},book:{arrivals:{晚安:'2026-11-30'},pets:{晚安:2},days:{},spent:0}};
@@ -1023,4 +1024,123 @@ test('未绘制就结束的合影选择只记有机会，不误报实际曝光',
   assert.equal(g.api.trial().actions.photo_goal,0);
   assert.equal(g.api.trial().actions.photo_preview,0);
   assert.ok(g.api.state().receipt.partial);
+});
+
+test('双湾能沿车头找到第二层挡路车，点车收起，点猫按当前棋盘重算',()=>{
+  const g=game();g.api.rescue(9);
+  const s=g.api.state(),colors=s.cars.map(c=>[c.color,c.fog,c.state]);
+  const cells=set=>[...set].map(c=>c.cells[0]).sort((a,b)=>a-b);
+  g.step(100);g.step(100);
+  assert.equal(g.api.trial().actions.bay_guide,1);
+  assert.equal(s.focus.auto,true);assert.equal(s.focus.lane.name,'布丁');
+  assert.deepEqual(cells(s.focus.support),[31,34,37,40]);
+  assert.deepEqual(cells(s.focus.exits),[24,29,37,40]);
+  assert.equal(s.moves,0);assert.equal(s.slots.length,0);
+  g.step(3200);assert.equal(s.focus,null);
+  g.click('lane1');assert.deepEqual(s.cars.map(c=>[c.color,c.fog,c.state]),colors);
+  trip(g,37);assert.equal(s.focus,null);g.step(400);g.click('lane1');
+  assert.deepEqual(cells(s.focus.exits),[24,29,31,40]);
+  assert.equal(s.moves,1);assert.equal(s.slots.length,1);
+  assert.equal(g.api.trial().actions.lane_preview,2);
+});
+
+test('各站点猫预览不显色、不发车，绿勾都能驶出，红锁和双向车也遵循当前规则',()=>{
+  const g=game();
+  for(let n=1;n<=20;n++){
+    g.api.rescue(n);
+    const s=g.api.state(),snapshot=()=>s.cars.map(c=>[c.state,c.dir,c.color,c.fog,c.cells.join('/')]);
+    const old=snapshot();
+    for(const [i,l] of s.lanes.entries()){
+      g.click('lane'+i);g.step(100);
+      assert.equal(s.focus.lane,l);assert.ok(s.focus.exits.size);
+      for(const c of s.focus.exits)assert.ok(g.api.freeCars().includes(c));
+      for(const c of s.focus.support)assert.equal(s.focus.lit.has(c),false);
+    }
+    assert.deepEqual(old,snapshot());assert.equal(s.moves,0);assert.equal(s.slots.length,0);
+  }
+});
+
+test('主线称号只发一次，成绩卡选择和摘下可跨刷新保留',()=>{
+  const g=game();g.api.rescue(1);drive(g,routes[0]);
+  assert.equal(g.api.meta.book.title,'guard');assert.equal(g.api.trial().actions.title_earned,1);
+  g.click('tripCard');g.click('chooseTitle');g.click('badge-guard');g.click('titlesBack');
+  assert.equal(g.api.meta.book.title,'');g.click('cardBack');g.click('tripReplay');drive(g,routes[0]);
+  assert.equal(g.api.trial().actions.title_earned,1);assert.equal(g.api.meta.book.title,'');
+  const h=game({storage:g.storage});h.click('hMore');h.click('hTitles');
+  h.click('badge-guard');h.click('titlesBack');
+  assert.equal(game({storage:g.storage}).api.meta.book.title,'guard');
+});
+
+test('短间隔五组三消和两次最后一格在结算前生效，闪电车连发不冒充连消',async()=>{
+  const g=game();g.api.rescue(19);const s=g.api.state();
+  for(const k of routes[18]){
+    trip(g,k);
+    for(let i=0;s.rolling&&i<60;i++)g.step(130);
+    g.step(230);
+  }
+  assert.equal(s.closeCalls,2);assert.ok(s.peakCombo>=5);
+  assert.equal(s.over,true);assert.equal(g.api.trial().actions.clutch_clear,2);
+  assert.deepEqual([...g.api.meta.book.badges].sort(),['clutch','combo','gold','guard']);
+  g.step(3200);g.click('tripHome');g.click('hMore');g.click('hTrial');
+  g.click('trialRaw');g.click('trialSummary');
+  const [raw,summary]=await Promise.all(g.blobs.map(b=>b.text()));
+  assert.match(raw,/"title_earned","clutch"/);assert.match(raw,/"peak_combo"/);
+  assert.match(summary,/"最后一格三消","2"/);assert.match(summary,/"新称号","4"/);
+  const train=game();train.api.rescue(11);drive(train,routes[10]);
+  assert.equal(train.api.state().longest,15);assert.ok(train.api.meta.book.badges.includes('combo'));
+  const slow=game();slow.api.rescue(3);drive(slow,routes[2]);
+  assert.ok(slow.api.state().longest>=5);assert.ok(slow.api.state().peakCombo<5);
+  assert.ok(!slow.api.meta.book.badges.includes('combo'));
+});
+
+test('约战不自动展示双湾答案，不写入主线称号',()=>{
+  const g=game();enterCode(g,'1090203');g.step(200);
+  const s=g.api.state();assert.ok(s.standard);assert.equal(s.level,9);
+  assert.ok(!s.focus);drive(g,routes[8]);assert.ok(s.receipt);
+  assert.equal(g.api.meta.book.badges,undefined);
+  assert.equal(g.api.trial().actions.title_earned,0);assert.equal(g.api.trial().actions.bay_guide,0);
+});
+
+test('第 15 站用退车后即使全救也拿不到金牌，提前发车不授予全救称号',()=>{
+  const g=game();g.api.rescue(15);
+  trip(g,routes[14][0]);g.step(900);g.click('tool0');g.step(500);
+  drive(g,routes[14]);assert.equal(g.api.state().receipt.stars,2);
+  assert.ok(!g.api.meta.book.badges.includes('gold'));
+  const h=game();h.api.rescue(5);drive(h,routes[4].slice(0,6));h.click('depart');
+  assert.ok(h.api.state().receipt.partial);assert.ok(!h.api.meta.book.badges.includes('guard'));
+});
+
+test('明信片按猫和本地日期累计，同日不重复，连续三天换卡，断签保留上张卡',()=>{
+  const g=game();g.api.rescue(1);drive(g,routes[0]);g.click('tripTown');
+  g.click('actor0');g.click('tPet');g.step(600);g.click('tNote');
+  assert.match(g.ids.get('dialog').markup,/泡芙的明信片/);g.click('noteBack');
+  const first=g.api.meta.book.care.泡芙;
+  assert.equal(first.streak,1);assert.equal(first.note.days,1);assert.equal(g.api.trial().actions.postcard_new,1);
+  for(const day of [2,3,5]){
+    const h=game({storage:g.storage,day:'2026-12-0'+day});
+    h.click('hTown');h.click('actor0');h.step(450);h.click('tPet');
+    const care=h.api.meta.book.care.泡芙;
+    assert.equal(care.streak,day===5?1:day);
+    assert.equal(care.note.days,day>=3?3:1);
+    assert.equal(h.api.trial().actions.postcard_new,day>=3?2:1);
+    assert.equal(Object.keys(h.api.meta.book.days).length,0);
+    h.click('tNote');h.click('noteBack');h.click('tBack');
+  }
+});
+
+test('暂停分别控制音乐和音效，记忆音量与总静音，四区各有曲目',()=>{
+  const g=game();
+  for(const [i,track] of ['晴空湾的午后','轮渡切分音','晚风小夜曲','给星星的信'].entries()){
+    g.api.rescue(5*i+1);g.click('gamePause');
+    assert.ok(g.ids.get('dialog').markup.includes(track));g.click('resume');
+  }
+  g.click('gamePause');g.click('effectsSwitch');
+  const vol=g.ids.get('musicVol');vol.value='62';vol.oninput();
+  g.click('resume');g.click('gameAudio');
+  const h=game({storage:g.storage});h.api.rescue(1);h.click('gamePause');
+  assert.equal(h.ids.get('musicVol').value,62);
+  assert.equal(h.ids.get('musicSwitch')['aria-pressed'],'false');
+  h.click('resume');h.click('gameAudio');h.click('gamePause');
+  assert.equal(h.ids.get('musicSwitch')['aria-pressed'],'true');
+  assert.equal(h.ids.get('effectsSwitch')['aria-pressed'],'false');
 });
